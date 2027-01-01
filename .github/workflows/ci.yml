@@ -24,3 +24,24 @@ jobs:
         with:
           lycheeVersion: v0.25.0
           args: --offline --include-fragments --hidden './**/*.md'
+
+  quality:
+    name: Python quality
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          activate-environment: gleiswerk-dev
+          miniforge-version: latest
+          python-version: "3.15"
+      - run: python -m pip install -e '.[dev]'
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python -m mypy .
+      - run: python -m pytest

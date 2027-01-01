@@ -46,3 +46,27 @@ Add software tests and Conda installation checks as the corresponding
 [work packages](../docs/design.md#work-packages) arrive. Run every
 required check on every pull request. When changing a check name, keep
 the old check running until its replacement has passed and is required.
+
+## Python development
+
+Use a dedicated Conda environment. From the repository root, run
+
+```sh
+conda create -n gleiswerk-dev --override-channels -c conda-forge python=3.15 pip
+conda activate gleiswerk-dev
+python -m pip install -e '.[dev]'
+ruff check .
+ruff format --check .
+python -m mypy .
+python -m pytest
+```
+
+Only CPython 3.15.x is supported. CI runs these checks without rewriting
+files. Run Ruff and strict mypy on the entire checkout to include tests
+and development scripts. Use English Google-style docstrings and start
+function and method summaries with an imperative verb. Test functions
+and fixtures can omit docstrings. Keep cyclomatic complexity at most 10.
+
+pytest measures statements and branches across the installed package.
+Both must reach 100%. Cover boundary cases even if they exercise the
+same branches. See the [testing decisions](../docs/design.md#automated-testing).

@@ -1,2 +1,8 @@
 /build/validation/releases/
 /build/validation/fix-issues/
+__pycache__/
+*.py[cod]
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/

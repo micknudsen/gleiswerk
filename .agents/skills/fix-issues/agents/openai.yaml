@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fix gleiswerk issues"
+  short_description: "Deliver ready issues through tested pull requests"
+  default_prompt: "Use $fix-issues to fix the next three ready gleiswerk issues, one pull request at a time."

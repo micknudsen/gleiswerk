@@ -33,12 +33,14 @@
       <p id="warning" role="alert" hidden></p>
       <div id="track" aria-label="Track sections"></div>
       <div class="controls">
+        <button id="edit-roster">Edit roster</button>
         <button id="edit">Edit layout</button>
         <button id="simulation" class="primary">Start simulation</button>
         <label>Train roster <select id="train"></select></label>
         <button id="confirm" disabled>Confirm assignment</button>
         <button id="clear" hidden>Clear assignment</button>
       </div>
+      <p id="advice" hidden>Fit shows spare length or shortfall. Equal lengths do not guarantee clearance.</p>
       <section id="history" hidden>
         <div class="controls"><h2>Event log</h2><button id="clear-log">Clear</button></div>
         <ol id="events" aria-label="Recent railway events"></ol>
@@ -58,6 +60,16 @@
       <div class="controls">
         <button class="primary" id="apply-layout">Apply layout</button>
         <button type="button" id="cancel-layout">Cancel</button>
+      </div>
+    </form>
+    <form id="roster" hidden>
+      <h2>Train roster</h2>
+      <p>Measure each coupled train from end to end. For a locomotive alone use its own length.</p>
+      <div id="trains"></div>
+      <button id="add-train" type="button">Add train</button>
+      <div class="controls">
+        <button id="apply-roster" class="primary">Apply roster</button>
+        <button id="cancel-roster" type="button">Cancel</button>
       </div>
     </form>
     </fieldset>

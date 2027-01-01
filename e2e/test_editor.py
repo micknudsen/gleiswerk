@@ -52,3 +52,32 @@ def test_edit_example(page: Page, app_url: str) -> None:
     page.locator("#train").select_option("InterCity 101")
     page.locator("#confirm").click()
     expect(page.locator("#tracking")).to_contain_text("Øst + C")
+
+
+def test_roster(page: Page, app_url: str) -> None:
+    page.goto(app_url)
+    page.locator("#example").click()
+    page.locator("#edit-roster").click()
+    page.locator("#add-train").click()
+    row = page.locator(".train-row").last
+    row.get_by_label("Train name").fill("Øresundstog")
+    row.get_by_label("Length").fill("1250")
+    page.locator("#apply-roster").click()
+    page.locator("#train").select_option("Øresundstog")
+    expect(page.locator(".fit")).to_have_text(["+250 mm", "-350 mm", "0 mm"])
+    page.locator("#simulation").click()
+    expect(page.locator("#edit-roster")).to_be_disabled()
+    tiles = page.locator(".section")
+    tiles.first.click()
+    page.locator("#confirm").click()
+    expect(page.locator("#clear")).to_be_visible()
+    for index in (1, 2, 0, 1):
+        tiles.nth(index).click()
+    expect(page.locator(".reading").last).to_have_text("Øresundstog")
+    page.locator("#simulation").click()
+    page.locator("#edit-roster").click()
+    row.get_by_label("Length").fill("1400")
+    row.get_by_label("Train name").fill("A")
+    page.locator("#apply-roster").click()
+    page.locator("#train").select_option("A")
+    expect(page.locator(".fit").last).to_have_text("-150 mm")

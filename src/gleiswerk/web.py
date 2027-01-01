@@ -5,6 +5,7 @@ import asyncio
 import socket
 import webbrowser
 from contextlib import suppress
+from dataclasses import replace
 from pathlib import Path
 
 import uvicorn
@@ -15,18 +16,23 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StrictBool, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from gleiswerk.railway import EXAMPLE, Railway, Section, World
+from gleiswerk.railway import EXAMPLE, Railway, Section, Train, World
 
 
-class _Section(BaseModel):
+class _Measurement(BaseModel):
     name: str
     length_mm: StrictInt
+
+
+class _Roster(BaseModel):
+    trains: list[_Measurement]
+    revision: str
 
 
 class _Layout(BaseModel):
     name: str
     topology: str
-    sections: list[_Section]
+    sections: list[_Measurement]
     revision: str | None = None
 
 
@@ -52,6 +58,7 @@ def create_app() -> FastAPI:
     app.post("/api/clear")(session.clear)
     app.post("/api/events/clear")(session.clear_log)
     app.post("/api/layout")(session.layout)
+    app.post("/api/roster")(session.roster)
     assets = Path(__file__).with_name("static")
     app.mount("/", StaticFiles(directory=assets, html=True))
     return app
@@ -76,6 +83,7 @@ class _Session:
             return {"world": None}
         return {
             "world": self.railway.world,
+            "fits": [self.railway.fit(t.name) for t in self.railway.world.trains],
             "mode": self.railway.mode,
             "can_confirm": self.railway.can_confirm,
             "revision": self.railway.revision,
@@ -115,6 +123,12 @@ class _Session:
         if self.railway is not None:
             raise HTTPException(409, "A world is already open.")
         self.railway = Railway(EXAMPLE)
+        self.publish()
+
+    async def roster(self, edit: _Roster) -> None:
+        railway = self.active()
+        trains = tuple(Train(t.name, t.length_mm) for t in edit.trains)
+        railway.configure(replace(railway.world, trains=trains), edit.revision)
         self.publish()
 
     async def layout(self, edit: _Layout) -> None:

@@ -5,9 +5,9 @@ and release the same version on GitHub in `micknudsen/gleiswerk`.
 An installable work package can be tested locally before a public release.
 
 **Current status.** The [release skill](../.agents/skills/gleiswerk-release/SKILL.md)
-describes the procedure. The Conda recipe, automated checks and publication
-workflows still need to be implemented. Verify them before preparing a
-release. Report missing prerequisites and keep publication pending.
+describes the procedure. Pull requests build and test [development packages](../README.md#try-a-development-build).
+Tag qualification and trusted publication workflows are still pending.
+Verify them before preparing a release.
 
 ## Agree on a release
 

@@ -45,3 +45,51 @@ jobs:
       - run: ruff format --check .
       - run: python -m mypy .
       - run: python -m pytest
+
+  package:
+    name: Package ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: linux-64, runner: ubuntu-24.04}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm}
+          - {platform: osx-arm64, runner: macos-15}
+          - {platform: osx-64, runner: macos-15-intel}
+          - {platform: win-64, runner: windows-2025}
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          activate-environment: builder
+          miniforge-version: latest
+          python-version: "3.15"
+      - name: Build a local channel
+        run: |
+          set -e
+          conda install -y --override-channels -c conda-forge rattler-build
+          rattler-build build -r recipe -c conda-forge --output-dir "$RUNNER_TEMP/channel"
+      - name: Install and verify the exact build
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -e
+          conda create -y -n installed --override-channels -c "$RUNNER_TEMP/channel" -c conda-forge gleiswerk python=3.15
+          conda activate installed
+          python -I "$GITHUB_WORKSPACE/scripts/check_install.py" "channel/${{ matrix.platform }}"
+          python -m pip install pytest pytest-cov
+          python -I -m pytest -c "$GITHUB_WORKSPACE/pyproject.toml" "$GITHUB_WORKSPACE/tests"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gleiswerk-${{ matrix.platform }}-${{ github.event.pull_request.head.sha }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/channel/${{ matrix.platform }}/gleiswerk-*.conda
+            ${{ runner.temp }}/channel/${{ matrix.platform }}/repodata.json
+            ${{ runner.temp }}/channel/noarch/repodata.json

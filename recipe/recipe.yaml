@@ -1,0 +1,29 @@
+package:
+  name: gleiswerk
+  version: 0.0.0.dev0
+
+source:
+  path: ..
+  use_gitignore: true
+
+build:
+  number: 0
+  script: python -m pip install . --no-deps --no-build-isolation
+
+requirements:
+  host:
+    - python 3.15.*
+    - pip
+    - hatchling >=1.27
+  run:
+    - python 3.15.*
+
+tests:
+  - python:
+      imports:
+        - gleiswerk
+
+about:
+  license: MIT
+  license_file: LICENSE
+  summary: Track trains on a model railway using occupancy feedback

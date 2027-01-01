@@ -20,6 +20,7 @@ requirements:
     - pip
     - hatchling >=1.27
   run:
+    - tk
     - fastapi
     - pydantic >=2
     - uvicorn

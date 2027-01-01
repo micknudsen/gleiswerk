@@ -31,6 +31,8 @@ function render(state) {
       ...world.trains.map(train => new Option(train.name, train.name))
     );
   }
+  byId("filename").textContent = state.filename || "No file selected";
+  byId("dirty").hidden = !state.dirty;
   byId("missing").textContent = state.missing.length ?
     "Missing connections · " + state.missing.join(", ") : "All connections configured · Hardware unverified";
   byId("warning").hidden = !state.warning;
@@ -104,3 +106,6 @@ byId("clear-log").onclick = () => request("events/clear");
 layoutEditor(() => current, request);
 
 rosterEditor(() => current, request);
+
+byId("save").onclick = () => request("save");
+byId("save-as").onclick = () => request("save?as_copy=true");

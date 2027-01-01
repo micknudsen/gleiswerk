@@ -60,3 +60,7 @@ label { display: grid; gap: .4rem; font-weight: 600 }
 .train-row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: 1.2rem 0 }
 .fit { color: #005149; font-size: 1.2rem; font-variant-numeric: tabular-nums }
 .fit:empty { display: none }
+.files { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1.5rem }
+#filename { margin-right: auto; overflow-wrap: anywhere }
+#dirty { color: #85430a; font-size: 1rem; letter-spacing: normal }
+[hidden] { display: none !important }

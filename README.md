@@ -126,3 +126,12 @@ In Python, `gleiswerk.files.read_world(path)` loads a `pathlib.Path`.
 `gleiswerk.files.dumps_world(world)` produces indented JSON for the
 configuration alone. It omits unconfigured wiring, assignments, detector
 readings, connection status and event history.
+
+## Save a world
+
+**Save** opens a native file chooser the first time. Choose a filename
+ending in `.gleiswerk`. **Save As** creates an independent copy and
+makes it the destination for subsequent saves. The unsaved indicator
+tracks configuration changes. Saving during simulation leaves the
+assignment and detector readings in memory. If you cancel the chooser
+or the write fails, the current file and edits stay active.

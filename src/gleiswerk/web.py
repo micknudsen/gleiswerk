@@ -68,7 +68,7 @@ class _Session:
             "revision": self.railway.revision,
             "assigned": self.railway.assigned,
             "location": self.railway.location,
-            "events": list(self.railway.events),
+            "events": jsonable_encoder(list(self.railway.events)),
             "warning": self.railway.warning,
             "readings": self.railway.readings,
         }

@@ -78,3 +78,19 @@ environment. Run `python -m pytest -o addopts= e2e` to exercise the
 installed command in a fresh working directory. This separate browser
 suite leaves Python coverage measurement to the required pytest run.
 The application package contains no test browser or Playwright dependency.
+
+Each [browser matrix](../docs/design.md#browser-test-matrix) job installs
+the tested Conda artifact for its platform into a clean environment and
+checks the digest before installing test tools. Run the same suite from
+outside the checkout with the chosen browser options. For example, with
+Chrome Stable already installed, use
+
+```sh
+python -I -m pytest -o addopts= --browser chromium --browser-channel chrome /path/to/gleiswerk/e2e
+```
+
+For Edge Stable on Windows use channel `msedge`. For Playwright Firefox
+or WebKit, install the engine with `python -m playwright install firefox`
+or `python -m playwright install webkit` and use `--browser firefox` or
+`--browser webkit` without a channel. These engines are Playwright builds.
+Each platform and product is a separate required result.

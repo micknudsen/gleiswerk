@@ -85,15 +85,6 @@ jobs:
           python -I "$GITHUB_WORKSPACE/scripts/check_install.py" "channel/${{ matrix.platform }}"
           python -m pip install pytest pytest-cov httpx
           python -I -m pytest --cov-config="$GITHUB_WORKSPACE/pyproject.toml" -c "$GITHUB_WORKSPACE/pyproject.toml" "$GITHUB_WORKSPACE/tests"
-      - name: Exercise the installed example in Chromium
-        if: matrix.platform == 'linux-64'
-        working-directory: ${{ runner.temp }}
-        run: |
-          set -e
-          conda activate installed
-          python -m pip install pytest-playwright
-          python -m playwright install --with-deps chromium
-          python -I -m pytest -o addopts= "$GITHUB_WORKSPACE/e2e"
       - uses: actions/upload-artifact@v7
         with:
           name: gleiswerk-${{ matrix.platform }}-${{ github.event.pull_request.head.sha }}
@@ -102,3 +93,56 @@ jobs:
             ${{ runner.temp }}/channel/${{ matrix.platform }}/gleiswerk-*.conda
             ${{ runner.temp }}/channel/${{ matrix.platform }}/repodata.json
             ${{ runner.temp }}/channel/noarch/repodata.json
+
+  browser:
+    name: Browser ${{ matrix.platform }} ${{ matrix.product }}
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: linux-64, runner: ubuntu-24.04, product: chrome}
+          - {platform: linux-64, runner: ubuntu-24.04, product: firefox}
+          - {platform: osx-arm64, runner: macos-15, product: chrome}
+          - {platform: osx-arm64, runner: macos-15, product: firefox}
+          - {platform: osx-arm64, runner: macos-15, product: webkit}
+          - {platform: win-64, runner: windows-2025, product: chrome}
+          - {platform: win-64, runner: windows-2025, product: firefox}
+          - {platform: win-64, runner: windows-2025, product: msedge}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: gleiswerk-${{ matrix.platform }}-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/channel
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          activate-environment: tools
+          miniforge-version: latest
+          python-version: "3.15"
+      - name: Run installed operator workflows
+        working-directory: ${{ runner.temp }}
+        shell: bash -el {0}
+        env:
+          PRODUCT: ${{ matrix.product }}
+        run: |
+          set -e
+          conda create -y -n installed --override-channels -c "$RUNNER_TEMP/channel" -c conda-forge gleiswerk python=3.15
+          conda activate installed
+          python -I "$GITHUB_WORKSPACE/scripts/check_install.py" "channel/${{ matrix.platform }}"
+          python -m pip install pytest-playwright
+          case "$PRODUCT" in
+            chrome|msedge)
+              options=(--browser chromium --browser-channel "$PRODUCT")
+              ;;
+            firefox|webkit)
+              python -m playwright install --with-deps "$PRODUCT"
+              options=(--browser "$PRODUCT")
+              ;;
+            *) exit 1 ;;
+          esac
+          python -I -m pytest -o addopts= "${options[@]}" "$GITHUB_WORKSPACE/e2e"

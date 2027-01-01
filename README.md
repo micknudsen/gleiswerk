@@ -113,3 +113,16 @@ editor. Leave both fields empty for an unwired section. Module 1 is nearest
 the station. Inputs run from 1 to 16. The application lists missing
 settings and allows simulation without wiring. This check is local and
 cannot verify a physical connection.
+
+## Launch a saved world
+
+Run `gleiswerk "Basement railway.gleiswerk"` to open a standalone
+[version 1 world](docs/design.md#world-file-format-version-1).
+Invalid files produce a diagnostic containing the filename and affected
+fields. A valid file opens disconnected with no train selected. The
+running session uses its own in-memory copy.
+
+In Python, `gleiswerk.files.read_world(path)` loads a `pathlib.Path`.
+`gleiswerk.files.dumps_world(world)` produces indented JSON for the
+configuration alone. It omits unconfigured wiring, assignments, detector
+readings, connection status and event history.

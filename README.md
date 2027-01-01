@@ -8,8 +8,9 @@ The [first milestone](docs/design.md#milestone-1--follow-one-train) covers
 a terminal feedback monitor, a browser simulator, custom worlds and
 read-only tracking through a CS3+. The operator drives the train.
 
-The design is ready. Both commands, `gleiswerk-monitor` and `gleiswerk`,
-are planned. Physical verification is pending.
+The [terminal monitor](docs/feedback.md#terminal-monitor) is available in
+development builds. The browser command `gleiswerk` is planned.
+Physical verification is pending.
 
 See the [glossary](GLOSSARY.md), [design decisions](docs/adr/),
 [contribution guide](.github/CONTRIBUTING.md) and

@@ -67,6 +67,16 @@ The receiver is active before the first query. Each input starts
 The terminal shows local timestamps with a UTC offset. A change to one
 input can arrive while others still await their first reading.
 
-Press Ctrl+C to stop. If the connection ends unexpectedly, the monitor
-reports the loss and exits. TCP behaviour and stationary readings have
-only been exercised against a scripted station on loopback.
+Press Ctrl+C to stop, including during recovery. When TCP reports a
+lost connection, all inputs immediately become unknown. The monitor
+waits one second between attempts and allows ten seconds to connect.
+It requests every reading again after reconnecting. If one input has
+yet to report, its state stays unknown even if it was previously free.
+
+TCP keepalive uses the operating system's timing. Detection of a silent
+network failure can take longer than a clean stream closure. A quiet
+detector alone gives no indication of connection loss.
+
+Automated tests use a scripted station on loopback. Verify the recovery
+time and fresh stationary readings on the real layout in
+[issue #10](https://github.com/micknudsen/gleiswerk/issues/10).

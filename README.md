@@ -135,3 +135,17 @@ makes it the destination for subsequent saves. The unsaved indicator
 tracks configuration changes. Saving during simulation leaves the
 assignment and detector readings in memory. If you cancel the chooser
 or the write fails, the current file and edits stay active.
+
+## Switch worlds
+
+Choose **Open** to select a local file. The application validates the
+entire file before asking about unsaved changes. An invalid file leaves
+the current simulation running. **New** lets you prepare a blank layout
+before switching. **Close** returns to the welcome screen.
+
+If you have unsaved changes, **Cancel** keeps your current world,
+**Discard** proceeds without writing, and **Save** proceeds only after
+a successful write. This also applies to **Open example**. Each world
+opens disconnected with its own layout, wiring and roster. No selection,
+assignment, occupancy or event history carries over. Closing a browser
+tab leaves the application and its active world running.

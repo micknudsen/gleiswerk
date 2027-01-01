@@ -63,4 +63,8 @@ label { display: grid; gap: .4rem; font-weight: 600 }
 .files { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1.5rem }
 #filename { margin-right: auto; overflow-wrap: anywhere }
 #dirty { color: #85430a; font-size: 1rem; letter-spacing: normal }
+dialog { color: inherit; border: 0; border-top: 6px solid var(--teal); padding: 1.6rem }
+dialog::backdrop { background: #14303699 }
+dialog h2 { margin: 0; font-size: 1.3rem }
+dialog .controls { justify-content: flex-end }
 [hidden] { display: none !important }

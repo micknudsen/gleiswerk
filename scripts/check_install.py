@@ -4,6 +4,7 @@ import hashlib
 import json
 import sys
 import tomllib
+from importlib.util import find_spec
 from pathlib import Path
 
 import gleiswerk
@@ -20,6 +21,8 @@ def main() -> None:
     assert module.is_relative_to(prefix) and not module.is_relative_to(checkout)
     assert not Path.cwd().resolve().is_relative_to(checkout)
 
+    assert find_spec("playwright") is None
+    assert find_spec("pytest_playwright") is None
     (record,) = (prefix / "conda-meta").glob("gleiswerk-*.json")
     package = json.loads(record.read_text(encoding="utf-8"))
     assert package["version"] == gleiswerk.__version__ == metadata["project"]["version"]

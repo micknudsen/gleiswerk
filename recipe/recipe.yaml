@@ -21,6 +21,7 @@ requirements:
     - hatchling >=1.27
   run:
     - fastapi
+    - pydantic >=2
     - uvicorn
     - websockets
     - python 3.15.*

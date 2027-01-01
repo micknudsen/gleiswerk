@@ -17,6 +17,7 @@ from pydantic import BaseModel, StrictBool, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from gleiswerk.feedback import Address
+from gleiswerk.files import read_world
 from gleiswerk.railway import EXAMPLE, Railway, Section, Train, World
 
 
@@ -57,11 +58,11 @@ class _Review(BaseModel):
     revision: str
 
 
-def create_app() -> FastAPI:
+def create_app(path: Path | None = None) -> FastAPI:
     """Create an independent operator session for one running application."""
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "testserver"])
-    session = _Session()
+    session = _Session(path)
     app.add_exception_handler(ValueError, _conflict)
     app.get("/api/state")(session.snapshot)
     app.websocket("/api/updates")(session.updates)
@@ -84,8 +85,9 @@ async def _conflict(_request: object, error: Exception) -> JSONResponse:
 
 
 class _Session:
-    def __init__(self) -> None:
-        self.railway: Railway | None = None
+    def __init__(self, path: Path | None) -> None:
+        self.path = path
+        self.railway = Railway(read_world(path)) if path is not None else None
         self.listeners: set[asyncio.Event] = set()
 
     def active(self) -> Railway:
@@ -190,10 +192,15 @@ def main(argv: list[str] | None = None) -> None:
     """Open the browser on an available port and run until interrupted."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-browser", action="store_true", help="Only print the URL")
+    parser.add_argument("world", type=Path, nargs="?")
     args = parser.parse_args(argv)
+    try:
+        app = create_app(args.world)
+    except ValueError as error:
+        parser.error(str(error))
     with socket.create_server(("127.0.0.1", 0)) as listener:
         url = f"http://127.0.0.1:{listener.getsockname()[1]}/"
-        server = uvicorn.Server(uvicorn.Config(create_app(), log_level="warning"))
+        server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
         print(url, flush=True)
         if not args.no_browser:
             webbrowser.open(url)

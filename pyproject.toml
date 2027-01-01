@@ -8,7 +8,7 @@ version = "0.0.0.dev0"
 description = "Track trains on a model railway using occupancy feedback"
 requires-python = ">=3.15,<3.16"
 license = "MIT"
-dependencies = ["fastapi", "uvicorn", "websockets"]
+dependencies = ["fastapi", "pydantic>=2", "uvicorn", "websockets"]
 
 [project.optional-dependencies]
 dev = ["httpx", "pytest-playwright", "mypy>=1.19", "pytest>=9", "pytest-cov>=7", "ruff>=0.15"]

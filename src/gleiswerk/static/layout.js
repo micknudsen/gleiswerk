@@ -22,16 +22,17 @@ function addSection(section = {}) {
 }
 
 export function layoutEditor(state, request) {
-  let revision;
+  let revision, creating;
   function show(visible) {
     el("layout").hidden = !visible;
     el("railway").hidden = visible || !state().world;
     el("welcome").hidden = visible || !!state().world;
     el("error").hidden = true;
   }
-  function open() {
-    const {world} = state();
-    revision = state().revision;
+  function open(blank) {
+    creating = blank;
+    const world = blank ? null : state().world;
+    revision = blank ? null : state().revision;
     el("ip").value = world?.cs3_ip ?? "";
     el("world-name").value = world?.name ?? "";
     el("kind").value = world?.topology ?? "open_line";
@@ -40,8 +41,8 @@ export function layoutEditor(state, request) {
     show(true);
     el("world-name").focus();
   }
-  el("new").onclick = open;
-  el("edit").onclick = open;
+  el("new").onclick = el("new-world").onclick = () => open(true);
+  el("edit").onclick = () => open(false);
   el("add-section").onclick = () => addSection();
   el("cancel-layout").onclick = () => show(false);
   el("layout").onsubmit = async event => {
@@ -51,7 +52,7 @@ export function layoutEditor(state, request) {
       name: row.querySelector(".section-name").value,
       length_mm: row.querySelector("input[type=number]").valueAsNumber
     }));
-    if (await request("layout", {
+    if (await request(creating ? "switch/new" : "layout", {
       revision, sections, cs3_ip: el("ip").value || null, name: el("world-name").value, topology: el("kind").value
     })) show(false);
   };

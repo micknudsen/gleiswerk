@@ -19,10 +19,19 @@ function render(state) {
   const {world, mode, readings} = state;
   const previous = current;
   current = state;
-  byId("welcome").hidden = !!world;
-  byId("railway").hidden = !world;
-  if (!world) return;
-  if (JSON.stringify(previous?.world) !== JSON.stringify(world)) {
+  const switched = previous?.identity !== state.identity;
+  if (switched) {
+    byId("layout").hidden = byId("roster").hidden = byId("error").hidden = true;
+    byId("unsaved").close("cancel");
+  }
+  const editing = !byId("layout").hidden || !byId("roster").hidden;
+  byId("welcome").hidden = editing || !!world;
+  byId("railway").hidden = editing || !world;
+  if (!world) {
+    byId("mode").textContent = "Local railway";
+    return;
+  }
+  if (switched || JSON.stringify(previous?.world) !== JSON.stringify(world)) {
     byId("topology").textContent = world.topology === "closed_loop" ? "Closed loop" : "Open line";
     byId("name").textContent = world.name;
     byId("track").replaceChildren(...world.sections.map(sectionView));
@@ -70,8 +79,18 @@ async function request(path, data) {
       throw new Error(Array.isArray(detail) ?
         detail.map(problem => problem.loc.join(".") + " " + problem.msg).join("; ") : detail);
     }
+    const result = await response.json();
     byId("error").hidden = true;
-    return true;
+    if (result?.decision) {
+      const dialog = byId("unsaved");
+      const choice = await new Promise(resolve => {
+        dialog.returnValue = "cancel";
+        dialog.onclose = () => resolve(dialog.returnValue || "cancel");
+        dialog.showModal();
+      });
+      return request("decision/" + result.decision + "/" + choice);
+    }
+    return result !== false;
   } catch (error) {
     byId("error").textContent = error.message;
     byId("error").hidden = false;
@@ -80,6 +99,9 @@ async function request(path, data) {
 }
 
 byId("example").onclick = () => request("example");
+byId("open").onclick = byId("open-world").onclick = () => request("switch/open");
+byId("switch-example").onclick = () => request("switch/example");
+byId("close-world").onclick = () => request("switch/close");
 byId("simulation").onclick = () =>
   request("simulation/" + (current.mode === "Simulation" ? "stop" : "start"));
 connect(render);

@@ -6,8 +6,10 @@ import socket
 import subprocess
 import webbrowser
 from contextlib import suppress
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Literal
+from uuid import uuid4
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -54,6 +56,32 @@ class _Layout(BaseModel):
     cs3_ip: str | None = None
     revision: str | None = None
 
+    def world(self, trains: tuple[Train, ...] = ()) -> World:
+        return World(
+            self.name,
+            tuple(s.section() for s in self.sections),
+            trains,
+            self.topology,
+            self.cs3_ip,
+        )
+
+
+@dataclass(frozen=True)
+class _Candidate:
+    world: World | None
+    path: Path | None = None
+    new: bool = False
+
+
+@dataclass(frozen=True)
+class _Pending:
+    ticket: str
+    reviewed: World
+    candidate: _Candidate
+
+
+type _Action = Literal["close", "open", "new", "example"]
+
 
 class _Review(BaseModel):
     train: str
@@ -90,6 +118,8 @@ def create_app(path: Path | None = None) -> FastAPI:
     app.post("/api/layout")(session.layout)
     app.post("/api/roster")(session.roster)
     app.post("/api/save")(session.save)
+    app.post("/api/switch/{action}")(session.switch)
+    app.post("/api/decision/{ticket}/{choice}")(session.decide)
     assets = Path(__file__).with_name("static")
     app.mount("/", StaticFiles(directory=assets, html=True))
     return app
@@ -101,6 +131,8 @@ async def _conflict(_request: object, error: Exception) -> JSONResponse:
 
 class _Session:
     def __init__(self, path: Path | None) -> None:
+        self.pending: _Pending | None = None
+        self.identity = uuid4().hex
         self.path = path
         self.railway = Railway(read_world(path)) if path is not None else None
         self.saved = self.railway.world if self.railway else None
@@ -117,6 +149,7 @@ class _Session:
             return {"world": None}
         return {
             "world": self.railway.world,
+            "identity": self.identity,
             "dirty": self.railway.world != self.saved,
             "filename": self.path.name if self.path else None,
             "missing": self.railway.missing_connections,
@@ -159,9 +192,72 @@ class _Session:
     async def example(self) -> None:
         if self.railway is not None:
             raise HTTPException(409, "A world is already open.")
-        self.railway = Railway(EXAMPLE)
-        self.saved = EXAMPLE
+        self._replace(_Candidate(EXAMPLE))
+
+    def _replace(self, candidate: _Candidate) -> None:
+        self.railway = Railway(candidate.world) if candidate.world else None
+        self.path = candidate.path
+        self.saved = None if candidate.new else candidate.world
+        self.identity = uuid4().hex
+        self.pending = None
         self.publish()
+
+    async def _candidate(
+        self, action: _Action, edit: _Layout | None
+    ) -> _Candidate | None:
+        if action == "close":
+            return _Candidate(None)
+        if action == "example":
+            return _Candidate(EXAMPLE)
+        if action == "new":
+            if edit is None:
+                raise ValueError("Enter the new layout first.")
+            return _Candidate(edit.world(), new=True)
+        try:
+            path = await asyncio.to_thread(choose, opening=True)
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise ValueError(f"Could not open chooser: {error}") from error
+        if path is None:
+            return None
+        return _Candidate(read_world(path), path)
+
+    async def switch(
+        self, action: _Action, edit: _Layout | None = None
+    ) -> bool | dict[str, str]:
+        async with self.files:
+            candidate = await self._candidate(action, edit)
+            if candidate is None:
+                return False
+            if self.railway and self.railway.world != self.saved:
+                self.pending = _Pending(uuid4().hex, self.railway.world, candidate)
+                return {"decision": self.pending.ticket}
+            self._replace(candidate)
+            return True
+
+    async def decide(
+        self, ticket: str, choice: Literal["cancel", "discard", "save"]
+    ) -> bool:
+        async with self.files:
+            pending = self.pending
+            if (
+                pending is None
+                or ticket != pending.ticket
+                or self.active().world is not pending.reviewed
+            ):
+                raise ValueError("The active world changed. Try again.")
+            self.pending = None
+            if choice == "cancel":
+                return False
+            candidate = pending.candidate
+            if choice == "save":
+                if not await self._write(False):
+                    return False
+                # Opening the same file after saving must include the new edits.
+                assert self.path is not None
+                if candidate.path and candidate.path.resolve() == self.path.resolve():
+                    candidate = _Candidate(self.saved, candidate.path)
+            self._replace(candidate)
+            return True
 
     async def save(self, as_copy: bool = False) -> bool:
         async with self.files:
@@ -183,6 +279,7 @@ class _Session:
             raise ValueError(f"Could not save world: {error}") from error
         self.path = path
         self.saved = world
+        self.pending = None
         self.publish()
         return True
 
@@ -193,18 +290,14 @@ class _Session:
         self.publish()
 
     async def layout(self, edit: _Layout) -> None:
-        world = World(
-            edit.name,
-            tuple(s.section() for s in edit.sections),
-            self.railway.world.trains if self.railway else (),
-            edit.topology,
-            edit.cs3_ip,
-        )
         if self.railway is None:
-            self.railway = Railway(world)
+            if edit.revision is not None:
+                raise ValueError("The edited world has closed.")
+            self._replace(_Candidate(edit.world(), new=True))
         else:
+            world = edit.world(self.railway.world.trains)
             self.railway.configure(world, edit.revision)
-        self.publish()
+            self.publish()
 
     async def start(self) -> None:
         self.active().start()

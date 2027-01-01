@@ -18,19 +18,35 @@
     <p id="stale" role="alert">Waiting for the local application…</p>
     <fieldset id="panel" disabled>
     <p id="error" role="alert" hidden></p>
+    <dialog id="unsaved" aria-labelledby="question">
+      <form method="dialog">
+        <h2 id="question">Save changes to the current world?</h2>
+        <p>Discarding loses your unsaved changes.</p>
+        <div class="controls">
+          <button value="cancel" autofocus>Cancel</button>
+          <button value="discard">Discard</button>
+          <button value="save" class="primary">Save</button>
+        </div>
+      </form>
+    </dialog>
     <section id="welcome" hidden>
       <p class="label">Bundled example</p>
       <h1>Explore the A–B–C line</h1>
       <p>Inspect three track sections and the InterCity 101 train.
         The world opens disconnected.</p>
       <button id="new">New world</button>
+      <button id="open">Open</button>
       <button id="example" class="primary">Open example</button>
     </section>
     <section id="railway" hidden>
       <div class="files">
         <span id="filename"></span><strong id="dirty" hidden>Unsaved changes</strong>
+        <button id="new-world">New</button>
+        <button id="open-world">Open</button>
+        <button id="switch-example">Open example</button>
         <button id="save">Save</button>
         <button id="save-as">Save As</button>
+        <button id="close-world">Close</button>
       </div>
       <p class="label" id="topology">Open line</p>
       <h1 id="name"></h1>

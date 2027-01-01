@@ -26,6 +26,11 @@ function render(state) {
       ...world.trains.map(train => new Option(train.name, train.name))
     );
   }
+  byId("warning").hidden = !state.warning;
+  byId("warning").textContent = state.warning;
+  byId("tracking").textContent = state.assigned
+    ? "Tracking " + state.assigned + " · " + state.location.join(" + ")
+    : state.warning ? "" : "No train assigned";
   byId("clear").hidden = !state.assigned;
   updateConfirmation();
   const running = mode === "Simulation";

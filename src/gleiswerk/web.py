@@ -66,6 +66,8 @@ class _Session:
             "can_confirm": self.railway.can_confirm,
             "revision": self.railway.revision,
             "assigned": self.railway.assigned,
+            "location": self.railway.location,
+            "warning": self.railway.warning,
             "readings": self.railway.readings,
         }
 

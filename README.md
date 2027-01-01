@@ -73,3 +73,8 @@ train accounts for every occupied section. Occupied sections must form
 a single group. Leave the identity unknown if you cannot confirm it.
 When feedback changes during confirmation, review the changed readings
 before trying again. **Clear assignment** preserves all detector states.
+
+The confirmed train stays on every occupied section. Try A → A+B → B
+and reverse by occupying A again before clearing B. If the occupied
+sections split or all detectors clear, tracking immediately suspends.
+Check the actual readings, restore a single group and confirm again.

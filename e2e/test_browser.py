@@ -63,3 +63,41 @@ def test_confirm_and_clear(page: Page, app_url: str) -> None:
         expect(page.locator(".reading")).to_have_text(
             ["Occupied by an unknown train"] * 2 + ["Free"]
         )
+
+
+def test_movement_and_recovery(page: Page, app_url: str) -> None:
+    start(page, app_url)
+    tiles = page.locator(".section")
+    train = "InterCity 101"
+    tiles.first.click()
+    page.locator("#train").select_option(train)
+    confirm = page.locator("#confirm")
+    confirm.click()
+    for index, occupied in zip(
+        [1, 0, 2, 2, 0, 1, 1, 2],
+        ["AB", "B", "BC", "B", "AB", "A", "AB", "ABC"],
+        strict=True,
+    ):
+        tiles.nth(index).click()
+        expect(page.locator(".reading")).to_have_text(
+            [train if s in occupied else "Free" for s in "ABC"]
+        )
+    page.reload()
+    expect(page.locator(".reading")).to_have_text([train] * 3)
+    page.locator("#train").select_option(train)
+    for count in (2, 0):
+        tiles.nth(1).click()
+        expect(page.locator("#warning")).to_contain_text("suspended")
+        expect(confirm).to_be_disabled()
+        expect(page.get_by_text("Occupied by an unknown train")).to_have_count(count)
+        tiles.nth(1).click()
+        expect(page.locator("#warning")).to_be_visible()
+        expect(page.get_by_text("Occupied by an unknown train")).to_have_count(
+            count + 1
+        )
+        confirm.click()
+        expect(page.locator("#warning")).to_be_hidden()
+        if count:
+            tiles.first.click()
+            tiles.last.click()
+            expect(page.locator(".reading")).to_have_text(["Free", train, "Free"])

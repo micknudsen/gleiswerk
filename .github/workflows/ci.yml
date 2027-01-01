@@ -1,0 +1,26 @@
+name: CI
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    name: Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check whitespace across the pull request
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: git diff --check "$BASE...$HEAD"
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          lycheeVersion: v0.25.0
+          args: --offline --include-fragments --hidden './**/*.md'

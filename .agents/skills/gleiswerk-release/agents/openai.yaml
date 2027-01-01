@@ -1,0 +1,4 @@
+interface:
+  display_name: "gleiswerk Release"
+  short_description: "Prepare, publish and verify a gleiswerk release"
+  default_prompt: "Use $gleiswerk-release to prepare a release and propose the notes for approval first."

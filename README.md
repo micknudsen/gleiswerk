@@ -83,3 +83,8 @@ The event log below the layout shows the last 1,000 timestamped entries
 in order. Look for a detector report, warning and tracking suspension
 when B clears between occupied A and C. Refreshing preserves the log.
 **Clear** empties the history without changing the train assignment.
+
+If a tab loses its connection, it dims the last display, shows the last
+update time and disables controls. The application keeps tracking.
+The tab reconnects automatically and waits for a complete snapshot before
+enabling controls. Check the log for changes during the interruption.

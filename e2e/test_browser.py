@@ -127,3 +127,56 @@ def test_log(page: Page, app_url: str) -> None:
     page.reload()
     expect(page.locator("#mode")).to_have_text("Simulation")
     expect(page.locator("#events li")).to_have_count(0)
+
+
+def test_interrupted_tab(page: Page, app_url: str) -> None:
+    page.add_init_script("""
+        window.WebSocket = class extends WebSocket {
+          constructor(...args) {
+            super(...args);
+            window.cut = () => { window.delay = true; this.close(); };
+            this.addEventListener("message", event => {
+              if (window.delay) {
+                event.stopImmediatePropagation();
+                window.pendingRevision = JSON.parse(event.data).revision;
+                window.deliver = () => {
+                  window.delay = false;
+                  delete window.deliver;
+                  this.dispatchEvent(new MessageEvent("message", {data: event.data}));
+                };
+              }
+            });
+          }
+        };
+    """)
+    start(page, app_url)
+    page.locator(".section").first.click()
+    page.locator("#train").select_option("InterCity 101")
+    page.locator("#confirm").click()
+    expect(page.locator("#tracking")).to_contain_text("InterCity 101")
+    for changes in [[1, 0], [1, 1]]:
+        page.evaluate("cut()")
+        expect(page.locator("#stale")).to_contain_text("Last update")
+        for index in changes:
+            assert page.request.post(f"{app_url}api/toggle/{index}").ok
+        revision = page.request.get(app_url + "api/state").json()["revision"]
+        page.wait_for_function(
+            "rev => window.pendingRevision === rev", arg=revision, timeout=5000
+        )
+        expect(page.locator("#stale")).to_be_visible()
+        expect(page.locator("#simulation")).to_be_disabled()
+        expect(page.locator("#train")).to_be_disabled()
+        expect(page.locator(".section").first).to_be_disabled()
+        page.evaluate("deliver()")
+        expect(page.locator("#stale")).to_be_hidden()
+        expect(page.locator("#simulation")).to_be_enabled()
+        if changes[1] == 0:
+            expect(page.locator(".reading")).to_have_text(
+                ["Free", "InterCity 101", "Free"]
+            )
+            expect(page.locator("#events")).to_contain_text("A free")
+        else:
+            expect(page.locator("#warning")).to_contain_text("suspended")
+            expect(page.locator(".reading").nth(1)).to_have_text(
+                "Occupied by an unknown train"
+            )

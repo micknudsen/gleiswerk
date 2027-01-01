@@ -52,3 +52,5 @@ label { display: grid; gap: .4rem; font-weight: 600 }
 @media (max-width: 580px) {
   #events li { grid-template-columns: 1fr }
 }
+#panel { border: 0; padding: 0; margin: 0; min-width: 0 }
+#panel:disabled { opacity: .48; pointer-events: none }

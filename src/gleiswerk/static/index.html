@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gleiswerk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header><div class="bar">
+    <strong><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+      <path d="M5 26V4h20v22M2 19h26M2 11h26" fill="none" stroke="currentColor" stroke-width="3"/>
+    </svg>gleiswerk</strong>
+    <span id="mode">Local railway</span>
+  </div></header>
+  <main>
+    <p id="error" role="alert" hidden></p>
+    <section id="welcome" hidden>
+      <p class="label">Bundled example</p>
+      <h1>Explore the A–B–C line</h1>
+      <p>Inspect three track sections and the InterCity 101 train.
+        The world opens disconnected.</p>
+      <button id="example" class="primary">Open example</button>
+    </section>
+    <section id="railway" hidden>
+      <p class="label" id="topology">Open line</p>
+      <h1 id="name"></h1>
+      <div id="track" aria-label="Track sections"></div>
+      <div class="controls">
+        <label>Train roster <select id="train"></select></label>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -8,9 +8,8 @@ The [first milestone](docs/design.md#milestone-1--follow-one-train) covers
 a terminal feedback monitor, a browser simulator, custom worlds and
 read-only tracking through a CS3+. The operator drives the train.
 
-The [terminal monitor](docs/feedback.md#terminal-monitor) is available in
-development builds. The browser command `gleiswerk` is planned.
-Physical verification is pending.
+Development builds include the [terminal monitor](docs/feedback.md#terminal-monitor)
+and a browser view of the bundled example. Physical verification is pending.
 
 See the [glossary](GLOSSARY.md), [design decisions](docs/adr/),
 [contribution guide](.github/CONTRIBUTING.md) and
@@ -37,3 +36,13 @@ CI artifacts. See the [release procedure](docs/releasing.md) for publication.
 
 See the [read-only S88 Python interface](docs/feedback.md) for simulated
 examples and pending hardware checks.
+
+## Open the example
+
+With the environment active, run `gleiswerk` and choose **Open example**.
+The A–B–C line opens disconnected with InterCity 101 in its roster.
+No train is selected. Each section has unknown occupancy.
+
+The application prints its local URL. Use it to reopen a closed tab
+while the terminal is running. Use `gleiswerk --no-browser` to skip
+opening the default browser. Stop the application with Ctrl+C.

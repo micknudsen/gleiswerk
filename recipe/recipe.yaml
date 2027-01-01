@@ -10,6 +10,7 @@ build:
   number: 0
   python:
     entry_points:
+      - gleiswerk = gleiswerk.web:main
       - gleiswerk-monitor = gleiswerk.monitor:main
   script: python -m pip install . --no-deps --no-build-isolation
 
@@ -19,6 +20,8 @@ requirements:
     - pip
     - hatchling >=1.27
   run:
+    - fastapi
+    - uvicorn
     - python 3.15.*
 
 tests:

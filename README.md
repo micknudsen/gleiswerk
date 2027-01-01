@@ -33,3 +33,6 @@ python -I -c "import gleiswerk; print(gleiswerk.__version__, gleiswerk.__file__)
 
 This checks the installed Python package. Development builds are temporary
 CI artifacts. See the [release procedure](docs/releasing.md) for publication.
+
+See the [read-only S88 Python interface](docs/feedback.md) for simulated
+examples and pending hardware checks.

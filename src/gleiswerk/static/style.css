@@ -44,3 +44,11 @@ label { display: grid; gap: .4rem; font-weight: 600 }
 .section:disabled { opacity: 1; background: #e6ebe7 }
 .section.occupied { border-color: #aa6310; background: #fff1cd }
 .occupied .rails { border-color: #aa6310 }
+#history h2 { font-size: 1.2rem; margin: 0 auto 0 0 }
+#events { max-height: 18rem; overflow: auto; padding: 0; font-size: .9rem }
+#events li { display: grid; grid-template-columns: 7rem 7rem 1fr; gap: .5rem; border-bottom: 1px solid var(--edge); padding: .5rem; overflow-wrap: anywhere }
+#events time { font-variant-numeric: tabular-nums }
+#events b { color: var(--teal); font-size: .8rem }
+@media (max-width: 580px) {
+  #events li { grid-template-columns: 1fr }
+}

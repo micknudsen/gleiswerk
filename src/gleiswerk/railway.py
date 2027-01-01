@@ -1,6 +1,9 @@
 """Keep the active railway independent of any browser tab."""
 
+from collections import deque
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal
 from uuid import uuid4
 
 
@@ -36,23 +39,50 @@ EXAMPLE = World(
 )
 
 
+type Category = Literal[
+    "CONNECTION", "SENSOR", "OPERATOR", "TRACKING", "WARNING", "ERROR"
+]
+
+
+@dataclass(frozen=True)
+class Event:
+    """Describe one observation or action in the active world."""
+
+    number: int
+    time: datetime
+    category: Category
+    message: str
+
+
 class Railway:
     """Hold the active world's in-memory operating state."""
 
     def __init__(self, world: World) -> None:
         """Open a world disconnected, with no known occupancy."""
         self.world = world
+        self.events: deque[Event] = deque(maxlen=1000)
         self.warning: str | None = None
         self.assigned: str | None = None
         self.revision = uuid4().hex
         self.mode = "Disconnected"
         self.readings: list[bool | None] = [None] * len(world.sections)
 
+    def _record(self, category: Category, message: str) -> None:
+        number = self.events[-1].number + 1 if self.events else 1
+        self.events.append(
+            Event(number, datetime.now().astimezone(), category, message)
+        )
+
+    def clear_log(self) -> None:
+        """Discard the active world's event history without changing operation."""
+        self.events.clear()
+
     def start(self) -> None:
         """Start a new simulation with every detector free."""
         if self.mode != "Disconnected":
             raise ValueError("Stop the current operation first.")
         self.mode = "Simulation"
+        self._record("CONNECTION", "Simulation started")
         self.readings = [False] * len(self.world.sections)
 
     def toggle(self, index: int) -> None:
@@ -64,22 +94,29 @@ class Railway:
 
     def _update(self, index: int, occupied: bool) -> None:
         self.readings[index] = occupied
+        state = "occupied" if occupied else "free"
+        self._record("SENSOR", f"{self.world.sections[index].name} {state}")
         if self.assigned is not None and not self._one_group():
             reason = (
-                "Occupied sections split"
+                f"Occupied sections split. {self._describe(self.readings)}"
                 if any(self.readings)
                 else "All detectors cleared"
             )
             self.warning = (
                 f"Tracking suspended. {reason}. Check the train and confirm again."
             )
+            self._record("WARNING", reason)
+            self._record("TRACKING", f"Suspended tracking of {self.assigned}")
             self.assigned = None
+        elif self.assigned is not None:
+            self._record("TRACKING", f"{self.assigned} in {' + '.join(self.location)}")
         self.revision = uuid4().hex
 
     def stop(self) -> None:
         """Discard all simulated readings and disconnect."""
         self._require_simulation()
         self.mode = "Disconnected"
+        self._record("CONNECTION", "Simulation stopped")
         self.warning = None
         self.readings = [None] * len(self.world.sections)
         self.assigned = None
@@ -126,8 +163,13 @@ class Railway:
             )
         if not self.can_confirm or train not in {t.name for t in self.world.trains}:
             raise ValueError("Select a registered train and one occupied group.")
+        self._record("OPERATOR", f"Confirmed {train}")
+        action = "Resumed" if self.warning else "Started"
         self.warning = None
         self.assigned = train
+        self._record(
+            "TRACKING", f"{action} tracking {train} in {' + '.join(self.location)}"
+        )
         self.revision = uuid4().hex
 
     def _describe(self, readings: list[bool | None]) -> str:
@@ -141,5 +183,6 @@ class Railway:
         """Remove the assignment while retaining detector readings."""
         if self.assigned is None:
             raise ValueError("No train is assigned.")
+        self._record("OPERATOR", f"Cleared assignment of {self.assigned}")
         self.assigned = None
         self.revision = uuid4().hex

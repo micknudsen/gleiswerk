@@ -38,6 +38,7 @@ def create_app() -> FastAPI:
     app.post("/api/toggle/{index}")(session.toggle)
     app.post("/api/confirm")(session.confirm)
     app.post("/api/clear")(session.clear)
+    app.post("/api/events/clear")(session.clear_log)
     assets = Path(__file__).with_name("static")
     app.mount("/", StaticFiles(directory=assets, html=True))
     return app
@@ -67,6 +68,7 @@ class _Session:
             "revision": self.railway.revision,
             "assigned": self.railway.assigned,
             "location": self.railway.location,
+            "events": list(self.railway.events),
             "warning": self.railway.warning,
             "readings": self.railway.readings,
         }
@@ -112,6 +114,10 @@ class _Session:
 
     async def confirm(self, review: _Review) -> None:
         self.active().confirm(review.train, review.readings, review.revision)
+        self.publish()
+
+    async def clear_log(self) -> None:
+        self.active().clear_log()
         self.publish()
 
     async def clear(self) -> None:

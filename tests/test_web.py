@@ -31,3 +31,25 @@ def test_launch() -> None:
         run.assert_called_once()
         main(["--no-browser"])
         browser.assert_called_once()
+
+
+def test_live_simulation_updates() -> None:
+    with TestClient(create_app()) as client:
+        assert client.post("/api/simulation/start").status_code == 409
+        with client.websocket_connect("/api/updates") as socket:
+            assert socket.receive_json() == {"world": None}
+            socket.send_text("refresh")
+            assert socket.receive_json() == {"world": None}
+            client.post("/api/example")
+            assert socket.receive_json()["mode"] == "Disconnected"
+            assert client.post("/api/toggle/0").status_code == 409
+            client.post("/api/simulation/start")
+            assert socket.receive_json()["readings"] == [False] * 3
+            for index in [-1, 3]:
+                assert client.post(f"/api/toggle/{index}").status_code == 409
+            client.post("/api/toggle/2")
+            assert socket.receive_json()["readings"] == [False, False, True]
+        with client.websocket_connect("/api/updates") as reopened:
+            assert reopened.receive_json() == client.get("/api/state").json()
+            client.post("/api/simulation/stop")
+            assert reopened.receive_json()["readings"] == [None] * 3

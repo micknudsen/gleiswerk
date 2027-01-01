@@ -1,34 +1,48 @@
 const byId = id => document.getElementById(id);
+let current;
 
-function sectionView(section) {
-  const tile = document.createElement("article");
+function sectionView(section, index) {
+  const tile = document.createElement("button");
   tile.className = "section";
-  tile.innerHTML = "<b></b><span></span><i class='rails'></i><span>Unknown occupancy</span>";
+  tile.innerHTML = "<b></b><span></span><i class='rails'></i><span class='reading'></span>";
   tile.children[0].textContent = section.name;
   tile.children[1].textContent = section.length_mm + " mm";
+  tile.onclick = () => request("toggle/" + index);
   return tile;
 }
 
-function render({world, mode}) {
+function render(state) {
+  const {world, mode, readings} = state;
+  const previous = current;
+  current = state;
   byId("welcome").hidden = !!world;
   byId("railway").hidden = !world;
   if (!world) return;
-  byId("name").textContent = world.name;
+  if (!previous?.world) {
+    byId("name").textContent = world.name;
+    byId("track").replaceChildren(...world.sections.map(sectionView));
+    byId("train").replaceChildren(
+      new Option("Select a train", ""),
+      ...world.trains.map(train => new Option(train.name, train.name))
+    );
+  }
+  const running = mode === "Simulation";
   byId("mode").textContent = mode;
-  byId("track").replaceChildren(...world.sections.map(sectionView));
-  byId("train").replaceChildren(
-    new Option("Select a train", ""),
-    ...world.trains.map(train => new Option(train.name, train.name))
-  );
+  byId("simulation").textContent = running ? "Stop simulation" : "Start simulation";
+  readings.forEach((value, index) => {
+    const tile = byId("track").children[index];
+    tile.disabled = !running;
+    tile.classList.toggle("occupied", value === true);
+    tile.querySelector(".reading").textContent =
+      value === null ? "Unknown occupancy" : value ? "Occupied" : "Free";
+  });
 }
 
-async function request(path, method = "POST") {
+async function request(path) {
   try {
-    const response = await fetch("/api/" + path, {method});
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.detail);
+    const response = await fetch("/api/" + path, {method: "POST"});
+    if (!response.ok) throw new Error((await response.json()).detail);
     byId("error").hidden = true;
-    render(result);
   } catch (error) {
     byId("error").textContent = error.message;
     byId("error").hidden = false;
@@ -36,4 +50,7 @@ async function request(path, method = "POST") {
 }
 
 byId("example").onclick = () => request("example");
-request("state", "GET");
+byId("simulation").onclick = () =>
+  request("simulation/" + (current.mode === "Simulation" ? "stop" : "start"));
+const updates = new WebSocket("ws://" + location.host + "/api/updates");
+updates.onmessage = event => render(JSON.parse(event.data));

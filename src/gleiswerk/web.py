@@ -1,12 +1,16 @@
 """Serve the local railway application on a private loopback port."""
 
 import argparse
+import asyncio
 import socket
 import webbrowser
+from contextlib import suppress
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -17,29 +21,84 @@ def create_app() -> FastAPI:
     """Create an independent operator session for one running application."""
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "testserver"])
-    railway: Railway | None = None
-
-    @app.get("/api/state")
-    async def state() -> dict[str, object]:
-        if railway is None:
-            return {"world": None}
-        return {
-            "world": railway.world,
-            "mode": railway.mode,
-            "readings": railway.readings,
-        }
-
-    @app.post("/api/example")
-    async def example() -> dict[str, object]:
-        nonlocal railway
-        if railway is not None:
-            raise HTTPException(409, "A world is already open.")
-        railway = Railway(EXAMPLE)
-        return await state()
-
+    session = _Session()
+    app.add_exception_handler(ValueError, _conflict)
+    app.get("/api/state")(session.snapshot)
+    app.websocket("/api/updates")(session.updates)
+    app.post("/api/example")(session.example)
+    app.post("/api/simulation/start")(session.start)
+    app.post("/api/simulation/stop")(session.stop)
+    app.post("/api/toggle/{index}")(session.toggle)
     assets = Path(__file__).with_name("static")
     app.mount("/", StaticFiles(directory=assets, html=True))
     return app
+
+
+async def _conflict(_request: object, error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=409)
+
+
+class _Session:
+    def __init__(self) -> None:
+        self.railway: Railway | None = None
+        self.listeners: set[asyncio.Event] = set()
+
+    def active(self) -> Railway:
+        if self.railway is None:
+            raise HTTPException(409, "Open a world first.")
+        return self.railway
+
+    async def snapshot(self) -> dict[str, object]:
+        if self.railway is None:
+            return {"world": None}
+        return {
+            "world": self.railway.world,
+            "mode": self.railway.mode,
+            "readings": self.railway.readings,
+        }
+
+    def publish(self) -> None:
+        for event in self.listeners:
+            event.set()
+
+    async def updates(self, socket: WebSocket) -> None:
+        await socket.accept()
+        changed = asyncio.Event()
+        self.listeners.add(changed)
+
+        async def send() -> None:
+            while True:
+                changed.clear()
+                await socket.send_json(jsonable_encoder(await self.snapshot()))
+                await changed.wait()
+
+        sender = asyncio.create_task(send())
+        try:
+            async for _ in socket.iter_text():
+                changed.set()
+        finally:
+            self.listeners.remove(changed)
+            sender.cancel()
+            with suppress(asyncio.CancelledError, WebSocketDisconnect):
+                await sender
+
+    async def example(self) -> None:
+        if self.railway is not None:
+            raise HTTPException(409, "A world is already open.")
+        self.railway = Railway(EXAMPLE)
+        self.publish()
+
+    async def start(self) -> None:
+        self.active().start()
+        self.publish()
+
+    async def stop(self) -> None:
+        self.active().stop()
+        self.publish()
+
+    async def toggle(self, index: int) -> None:
+        self.active().toggle(index)
+        self.publish()
 
 
 def main(argv: list[str] | None = None) -> None:

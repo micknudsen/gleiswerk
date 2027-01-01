@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StrictBool, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from gleiswerk.feedback import Address
 from gleiswerk.railway import EXAMPLE, Railway, Section, Train, World
 
 
@@ -29,10 +30,24 @@ class _Roster(BaseModel):
     revision: str
 
 
+class _Pair(BaseModel):
+    module: StrictInt
+    input: StrictInt
+
+
+class _Section(_Measurement):
+    s88: _Pair | None = None
+
+    def section(self) -> Section:
+        address = Address(self.s88.module, self.s88.input) if self.s88 else None
+        return Section(self.name, self.length_mm, address)
+
+
 class _Layout(BaseModel):
     name: str
     topology: str
-    sections: list[_Measurement]
+    sections: list[_Section]
+    cs3_ip: str | None = None
     revision: str | None = None
 
 
@@ -83,6 +98,7 @@ class _Session:
             return {"world": None}
         return {
             "world": self.railway.world,
+            "missing": self.railway.missing_connections,
             "fits": [self.railway.fit(t.name) for t in self.railway.world.trains],
             "mode": self.railway.mode,
             "can_confirm": self.railway.can_confirm,
@@ -134,9 +150,10 @@ class _Session:
     async def layout(self, edit: _Layout) -> None:
         world = World(
             edit.name,
-            tuple(Section(s.name, s.length_mm) for s in edit.sections),
+            tuple(s.section() for s in edit.sections),
             self.railway.world.trains if self.railway else (),
             edit.topology,
+            edit.cs3_ip,
         )
         if self.railway is None:
             self.railway = Railway(world)

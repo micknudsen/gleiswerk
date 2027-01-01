@@ -33,7 +33,7 @@ def test_edit_example(page: Page, app_url: str) -> None:
     page.locator("#example").click()
     page.locator("#edit").click()
     name = page.locator(".section-name").first
-    length = page.locator(".section-row input[type=number]").first
+    length = page.locator(".section-row").first.get_by_label("Length")
     for invalid in [" ", " b "]:
         name.fill(invalid)
         page.locator("#apply-layout").click()
@@ -81,3 +81,28 @@ def test_roster(page: Page, app_url: str) -> None:
     page.locator("#apply-roster").click()
     page.locator("#train").select_option("A")
     expect(page.locator(".fit").last).to_have_text("-150 mm")
+
+
+def test_partial_wiring(page: Page, app_url: str) -> None:
+    page.goto(app_url)
+    page.locator("#example").click()
+    page.locator("#edit").click()
+    rows = page.locator(".section-row")
+    for i in [0, 1]:
+        rows.nth(i).get_by_label("Module").fill("1")
+        rows.nth(i).get_by_label("Input").fill(str(i + 1))
+    page.locator("#add-section").click()
+    rows.last.get_by_label("Section name").fill("D")
+    rows.last.get_by_label("Length").fill("250")
+    page.locator("#apply-layout").click()
+    expect(page.locator("#missing")).to_have_text(
+        "Missing connections · CS3+ IP address, C, D"
+    )
+    page.locator("#edit").click()
+    rows.first.get_by_text("Down").click()
+    expect(rows.nth(1).get_by_label("Input")).to_have_value("1")
+    page.locator("#cancel-layout").click()
+    page.locator("#simulation").click()
+    for i in [2, 3]:
+        page.locator(".section").nth(i).click()
+    expect(page.locator(".occupied b")).to_have_text(["C", "D"])

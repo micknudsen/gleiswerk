@@ -105,3 +105,11 @@ Measure the complete coupled train end to end in whole millimetres.
 Select a train to see spare length (+), equal measurements (0) or a
 shortfall (−) in each section. Fit advice never stops tracking and does
 not guarantee physical clearance. Each world has its own roster.
+
+## Check optional wiring
+
+Enter the CS3+ IP and any known S88 module and input pairs in the layout
+editor. Leave both fields empty for an unwired section. Module 1 is nearest
+the station. Inputs run from 1 to 16. The application lists missing
+settings and allows simulation without wiring. This check is local and
+cannot verify a physical connection.

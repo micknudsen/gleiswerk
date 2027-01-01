@@ -3,8 +3,11 @@
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
+from ipaddress import ip_address
 from typing import Literal
 from uuid import uuid4
+
+from gleiswerk.feedback import Address
 
 
 def _validate_measurement(name: str, length: int) -> None:
@@ -20,6 +23,7 @@ class Section:
 
     name: str
     length_mm: int
+    s88: Address | None = None
 
     def __post_init__(self) -> None:
         """Validate the section name and measured length."""
@@ -46,6 +50,7 @@ class World:
     sections: tuple[Section, ...]
     trains: tuple[Train, ...]
     topology: str = "open_line"
+    cs3_ip: str | None = None
 
     def __post_init__(self) -> None:
         """Reject incomplete layouts and ambiguous section names."""
@@ -59,6 +64,11 @@ class World:
             raise ValueError("Section names must be unique.")
         if len({t.name.strip().casefold() for t in self.trains}) != len(self.trains):
             raise ValueError("Train names must be unique.")
+        if self.cs3_ip is not None:
+            ip_address(self.cs3_ip)
+        wired = [s.s88 for s in self.sections if s.s88 is not None]
+        if len(set(wired)) != len(wired):
+            raise ValueError("Each S88 address must identify only one section.")
 
 
 EXAMPLE = World(
@@ -88,13 +98,23 @@ class Railway:
 
     def __init__(self, world: World) -> None:
         """Open a world disconnected, with no known occupancy."""
-        self.world = world
+        self._use(world)
         self.events: deque[Event] = deque(maxlen=1000)
         self.warning: str | None = None
         self.assigned: str | None = None
         self.revision = uuid4().hex
         self.mode = "Disconnected"
         self.readings: list[bool | None] = [None] * len(world.sections)
+
+    def _use(self, world: World) -> None:
+        self.world = world
+        self.lookup = {s.s88: s for s in world.sections if s.s88 is not None}
+
+    @property
+    def missing_connections(self) -> list[str]:
+        """List every missing live setting without opening a connection."""
+        missing = [] if self.world.cs3_ip else ["CS3+ IP address"]
+        return missing + [s.name for s in self.world.sections if s.s88 is None]
 
     def _record(self, category: Category, message: str) -> None:
         number = self.events[-1].number + 1 if self.events else 1
@@ -119,7 +139,7 @@ class Railway:
         """Apply a validated edit only to the reviewed disconnected world."""
         if self.mode != "Disconnected" or self.revision != revision:
             raise ValueError("Edit the current world only while disconnected.")
-        self.world = world
+        self._use(world)
         self.readings = [None] * len(world.sections)
         self.revision = uuid4().hex
 

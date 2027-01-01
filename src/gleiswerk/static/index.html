@@ -41,6 +41,7 @@
         <button id="clear" hidden>Clear assignment</button>
       </div>
       <p id="advice" hidden>Fit shows spare length or shortfall. Equal lengths do not guarantee clearance.</p>
+      <p id="missing"></p>
       <section id="history" hidden>
         <div class="controls"><h2>Event log</h2><button id="clear-log">Clear</button></div>
         <ol id="events" aria-label="Recent railway events"></ol>
@@ -55,6 +56,8 @@
           <option value="closed_loop">Closed loop</option>
         </select></label>
       </div>
+      <label>CS3+ IP address (optional)<input id="ip"></label>
+      <p>Optional S88 wiring · Enter both module and input or leave both empty.</p>
       <div id="sections"></div>
       <button id="add-section" type="button">Add section</button>
       <div class="controls">

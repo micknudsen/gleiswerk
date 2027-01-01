@@ -6,10 +6,14 @@ function addSection(section = {}) {
   row.innerHTML = `
     <label>Section name<input class="section-name" required></label>
     <label>Length (mm)<input type="number" min="1" step="1" required></label>
+    <label>Module<input class="module" type="number" min="1" step="1"></label>
+    <label>Input<input class="input" type="number" min="1" max="16" step="1"></label>
     <button type="button">Up</button><button type="button">Down</button>
     <button type="button">Remove</button>`;
   row.querySelector(".section-name").value = section.name ?? "";
   row.querySelector("input[type=number]").value = section.length_mm ?? "";
+  row.querySelector(".module").value = section.s88?.module ?? "";
+  row.querySelector(".input").value = section.s88?.input ?? "";
   const [up, down, remove] = row.querySelectorAll("button");
   up.onclick = () => row.previousElementSibling?.before(row);
   down.onclick = () => row.nextElementSibling?.after(row);
@@ -28,6 +32,7 @@ export function layoutEditor(state, request) {
   function open() {
     const {world} = state();
     revision = state().revision;
+    el("ip").value = world?.cs3_ip ?? "";
     el("world-name").value = world?.name ?? "";
     el("kind").value = world?.topology ?? "open_line";
     el("sections").replaceChildren();
@@ -42,11 +47,19 @@ export function layoutEditor(state, request) {
   el("layout").onsubmit = async event => {
     event.preventDefault();
     const sections = [...el("sections").children].map(row => ({
+      s88: wiring(row),
       name: row.querySelector(".section-name").value,
       length_mm: row.querySelector("input[type=number]").valueAsNumber
     }));
     if (await request("layout", {
-      revision, sections, name: el("world-name").value, topology: el("kind").value
+      revision, sections, cs3_ip: el("ip").value || null, name: el("world-name").value, topology: el("kind").value
     })) show(false);
   };
+}
+
+function wiring(row) {
+  const module = row.querySelector(".module");
+  const input = row.querySelector(".input");
+  if (!module.value && !input.value) return null;
+  return {module: module.valueAsNumber, input: input.valueAsNumber};
 }

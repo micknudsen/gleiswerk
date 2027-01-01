@@ -41,3 +41,6 @@ button:enabled:hover { box-shadow: inset 0 0 0 2px #52a898 }
 .controls { margin-top: 1.4rem; padding-top: 1.4rem; border-top: 1px solid var(--edge) }
 label { display: grid; gap: .4rem; font-weight: 600 }
 [role=alert] { padding: 1rem; color: #78260b; background: #ffead8; border-left: 4px solid #b74617 }
+.section:disabled { opacity: 1; background: #e6ebe7 }
+.section.occupied { border-color: #aa6310; background: #fff1cd }
+.occupied .rails { border-color: #aa6310 }

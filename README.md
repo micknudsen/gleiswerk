@@ -46,3 +46,22 @@ No train is selected. Each section has unknown occupancy.
 The application prints its local URL. Use it to reopen a closed tab
 while the terminal is running. Use `gleiswerk --no-browser` to skip
 opening the default browser. Stop the application with Ctrl+C.
+
+Choose **Start simulation** to set all detectors free. Click each section
+to toggle its detector independently. Try occupying A, B and C, then
+clearing just B. Open the local URL in a second tab to watch changes.
+**Stop simulation** returns every reading to unknown. These actions
+never connect to the CS3+.
+
+For a headless simulation, use the same Python model.
+
+```python
+from gleiswerk.railway import EXAMPLE, Railway
+
+railway = Railway(EXAMPLE)
+railway.start()
+for index in (0, 1, 2, 1):
+    railway.toggle(index)
+assert railway.readings == [True, False, True]
+railway.stop()
+```

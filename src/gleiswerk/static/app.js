@@ -31,6 +31,8 @@ function render(state) {
       ...world.trains.map(train => new Option(train.name, train.name))
     );
   }
+  byId("missing").textContent = state.missing.length ?
+    "Missing connections · " + state.missing.join(", ") : "All connections configured · Hardware unverified";
   byId("warning").hidden = !state.warning;
   byId("warning").textContent = state.warning;
   byId("tracking").textContent = state.assigned

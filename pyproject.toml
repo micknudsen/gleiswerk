@@ -42,3 +42,9 @@ max-complexity = 10
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=gleiswerk --cov-branch --cov-report=term-missing --cov-fail-under=100"
+
+[project.scripts]
+gleiswerk-monitor = "gleiswerk.monitor:main"
+
+[tool.coverage.run]
+patch = ["subprocess"]

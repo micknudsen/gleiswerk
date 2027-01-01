@@ -49,3 +49,24 @@ Verify device, contact order, binary states and delivery of changes
 without registration on the physical layout in
 [issue #9](https://github.com/micknudsen/gleiswerk/issues/9).
 No physical platform has been verified.
+
+## Terminal monitor
+
+[Install a development build](../README.md#try-a-development-build).
+Substitute the station IP and the inputs you wired, for example
+
+```sh
+gleiswerk-monitor 192.168.1.100 1:16 2:1 2:2
+```
+
+The monitor needs no world file or browser. It validates all references,
+then opens a TCP stream on port 15731, following the
+[CS3 connection convention](https://trainpanel.com/en/docs/hardware/cs3-connection).
+The receiver is active before the first query. Each input starts
+`unknown` and becomes `occupied` or `free` only after a valid reading.
+The terminal shows local timestamps with a UTC offset. A change to one
+input can arrive while others still await their first reading.
+
+Press Ctrl+C to stop. If the connection ends unexpectedly, the monitor
+reports the loss and exits. TCP behaviour and stationary readings have
+only been exercised against a scripted station on loopback.

@@ -84,7 +84,7 @@ jobs:
           conda activate installed
           python -I "$GITHUB_WORKSPACE/scripts/check_install.py" "channel/${{ matrix.platform }}"
           python -m pip install pytest pytest-cov
-          python -I -m pytest -c "$GITHUB_WORKSPACE/pyproject.toml" "$GITHUB_WORKSPACE/tests"
+          python -I -m pytest --cov-config="$GITHUB_WORKSPACE/pyproject.toml" -c "$GITHUB_WORKSPACE/pyproject.toml" "$GITHUB_WORKSPACE/tests"
       - uses: actions/upload-artifact@v7
         with:
           name: gleiswerk-${{ matrix.platform }}-${{ github.event.pull_request.head.sha }}

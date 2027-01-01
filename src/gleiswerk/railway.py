@@ -33,6 +33,10 @@ class Train:
     name: str
     length_mm: int
 
+    def __post_init__(self) -> None:
+        """Check the name and measured end-to-end train length."""
+        _validate_measurement(self.name, self.length_mm)
+
 
 @dataclass(frozen=True)
 class World:
@@ -53,6 +57,8 @@ class World:
             self.sections
         ):
             raise ValueError("Section names must be unique.")
+        if len({t.name.strip().casefold() for t in self.trains}) != len(self.trains):
+            raise ValueError("Train names must be unique.")
 
 
 EXAMPLE = World(
@@ -99,6 +105,15 @@ class Railway:
     def clear_log(self) -> None:
         """Discard the active world's event history without changing operation."""
         self.events.clear()
+
+    def fit(self, train: str) -> tuple[int, ...]:
+        """Return signed spare millimetres in layout order for a registered train."""
+        for member in self.world.trains:
+            if member.name == train:
+                return tuple(
+                    s.length_mm - member.length_mm for s in self.world.sections
+                )
+        raise ValueError("Unknown train.")
 
     def configure(self, world: World, revision: str | None) -> None:
         """Apply a validated edit only to the reviewed disconnected world."""

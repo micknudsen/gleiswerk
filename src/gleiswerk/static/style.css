@@ -57,3 +57,6 @@ label { display: grid; gap: .4rem; font-weight: 600 }
 .section-row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: 1.2rem 0 }
 .section-row input[type=number] { width: 9rem }
 .section-row label:first-child { flex: 1; min-width: 10rem }
+.train-row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: 1.2rem 0 }
+.fit { color: #005149; font-size: 1.2rem; font-variant-numeric: tabular-nums }
+.fit:empty { display: none }

@@ -97,3 +97,11 @@ order and give each a unique name and a positive whole length in
 millimetres. Use **Up** and **Down** to move a section with its length.
 Choose **Apply layout** to keep changes in memory or **Cancel** to
 discard the form. A loop joins the last section to the first.
+
+## Register a train and compare lengths
+
+While disconnected, use **Edit roster** to add, change or remove trains.
+Measure the complete coupled train end to end in whole millimetres.
+Select a train to see spare length (+), equal measurements (0) or a
+shortfall (−) in each section. Fit advice never stops tracking and does
+not guarantee physical clearance. Each world has its own roster.

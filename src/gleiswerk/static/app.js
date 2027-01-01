@@ -1,3 +1,4 @@
+import {rosterEditor} from "./roster.js";
 import {layoutEditor} from "./layout.js";
 import {connect} from "./connection.js";
 import {showEvents} from './events.js';
@@ -7,7 +8,7 @@ let current;
 function sectionView(section, index) {
   const tile = document.createElement("button");
   tile.className = "section";
-  tile.innerHTML = "<b></b><span></span><i class='rails'></i><span class='reading'></span>";
+  tile.innerHTML = "<b></b><span></span><i class='rails'></i><span class='reading'></span><span class='fit'></span>";
   tile.children[0].textContent = section.name;
   tile.children[1].textContent = section.length_mm + " mm";
   tile.onclick = () => request("toggle/" + index);
@@ -38,6 +39,7 @@ function render(state) {
   byId("clear").hidden = !state.assigned;
   updateConfirmation();
   const running = mode === "Simulation";
+  byId("edit-roster").disabled = mode !== "Disconnected";
   byId("edit").disabled = mode !== "Disconnected";
   byId("history").hidden = !running;
   showEvents(state.events);
@@ -79,6 +81,11 @@ byId("simulation").onclick = () =>
 connect(render);
 
 function updateConfirmation() {
+  const fit = current.fits[byId("train").selectedIndex - 1];
+  byId("advice").hidden = !fit;
+  document.querySelectorAll(".fit").forEach((label, index) => {
+    label.textContent = fit ? (fit[index] > 0 ? "+" : "") + fit[index] + " mm" : "";
+  });
   byId("confirm").disabled = !current.can_confirm || !byId("train").value;
 }
 
@@ -93,3 +100,5 @@ byId("confirm").onclick = () => request("confirm", {
 byId("clear-log").onclick = () => request("events/clear");
 
 layoutEditor(() => current, request);
+
+rosterEditor(() => current, request);

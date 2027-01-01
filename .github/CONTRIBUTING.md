@@ -70,3 +70,11 @@ and fixtures can omit docstrings. Keep cyclomatic complexity at most 10.
 pytest measures statements and branches across the installed package.
 Both must reach 100%. Cover boundary cases even if they exercise the
 same branches. See the [testing decisions](../docs/design.md#automated-testing).
+
+## Installed browser tests
+
+Run `python -m playwright install chromium` once in the development
+environment. Run `python -m pytest -o addopts= e2e` to exercise the
+installed command in a fresh working directory. This separate browser
+suite leaves Python coverage measurement to the required pytest run.
+The application package contains no test browser or Playwright dependency.

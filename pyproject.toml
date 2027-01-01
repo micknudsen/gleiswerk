@@ -8,9 +8,10 @@ version = "0.0.0.dev0"
 description = "Track trains on a model railway using occupancy feedback"
 requires-python = ">=3.15,<3.16"
 license = "MIT"
+dependencies = ["fastapi", "uvicorn"]
 
 [project.optional-dependencies]
-dev = ["mypy>=1.19", "pytest>=9", "pytest-cov>=7", "ruff>=0.15"]
+dev = ["httpx", "pytest-playwright", "mypy>=1.19", "pytest>=9", "pytest-cov>=7", "ruff>=0.15"]
 
 [tool.mypy]
 python_version = "3.15"
@@ -23,6 +24,8 @@ exclude = ["^build/"]
 target-version = "py315"
 
 [tool.ruff.lint]
+# The example name uses en dashes between consecutive sections (Q1).
+allowed-confusables = ["–"]
 select = [
     "E4", "E7", "E9",
     "F", "I", "B", "UP", "SIM", "C4", "RUF",
@@ -38,12 +41,14 @@ max-complexity = 10
 [tool.ruff.lint.per-file-ignores]
 # Test functions and fixtures describe their scenarios in their names (Q19).
 "tests/**/*.py" = ["D103"]
+"e2e/**/*.py" = ["D103"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=gleiswerk --cov-branch --cov-report=term-missing --cov-fail-under=100"
 
 [project.scripts]
+gleiswerk = "gleiswerk.web:main"
 gleiswerk-monitor = "gleiswerk.monitor:main"
 
 [tool.coverage.run]

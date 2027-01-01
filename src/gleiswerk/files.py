@@ -4,6 +4,7 @@ import json
 from dataclasses import asdict
 from ipaddress import ip_address
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -143,3 +144,25 @@ def dumps_world(world: World) -> str:
     if world.cs3_ip is not None:
         data["cs3_ip"] = world.cs3_ip
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
+def write_world(world: World, path: Path) -> None:
+    """Replace the destination only after a complete configuration write.
+
+    Raises:
+        ValueError: The destination lacks the world extension.
+        OSError: The file could not be written or replaced.
+    """
+    if path.suffix.lower() != ".gleiswerk":
+        raise ValueError("Choose a filename ending in .gleiswerk")
+    data = dumps_world(world)
+    with NamedTemporaryFile(
+        dir=path.parent, mode="w", encoding="utf-8", delete=False
+    ) as stream:
+        temporary = Path(stream.name)
+        try:
+            stream.write(data)
+            stream.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)

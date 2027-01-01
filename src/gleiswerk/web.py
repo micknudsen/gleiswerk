@@ -3,21 +3,24 @@
 import argparse
 import asyncio
 import socket
+import subprocess
 import webbrowser
 from contextlib import suppress
 from dataclasses import replace
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StrictBool, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.requests import HTTPConnection
 
+from gleiswerk.dialog import choose
 from gleiswerk.feedback import Address
-from gleiswerk.files import read_world
+from gleiswerk.files import read_world, write_world
 from gleiswerk.railway import EXAMPLE, Railway, Section, Train, World
 
 
@@ -58,9 +61,20 @@ class _Review(BaseModel):
     revision: str
 
 
+def _local_interface(connection: HTTPConnection) -> None:
+    origin = connection.headers.get("origin")
+    if origin is not None and origin != "http://" + connection.headers["host"]:
+        raise HTTPException(403, "Use the local railway interface.")
+
+
 def create_app(path: Path | None = None) -> FastAPI:
     """Create an independent operator session for one running application."""
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(
+        dependencies=[Depends(_local_interface)],
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "testserver"])
     session = _Session(path)
     app.add_exception_handler(ValueError, _conflict)
@@ -75,6 +89,7 @@ def create_app(path: Path | None = None) -> FastAPI:
     app.post("/api/events/clear")(session.clear_log)
     app.post("/api/layout")(session.layout)
     app.post("/api/roster")(session.roster)
+    app.post("/api/save")(session.save)
     assets = Path(__file__).with_name("static")
     app.mount("/", StaticFiles(directory=assets, html=True))
     return app
@@ -88,6 +103,8 @@ class _Session:
     def __init__(self, path: Path | None) -> None:
         self.path = path
         self.railway = Railway(read_world(path)) if path is not None else None
+        self.saved = self.railway.world if self.railway else None
+        self.files = asyncio.Lock()
         self.listeners: set[asyncio.Event] = set()
 
     def active(self) -> Railway:
@@ -100,6 +117,8 @@ class _Session:
             return {"world": None}
         return {
             "world": self.railway.world,
+            "dirty": self.railway.world != self.saved,
+            "filename": self.path.name if self.path else None,
             "missing": self.railway.missing_connections,
             "fits": [self.railway.fit(t.name) for t in self.railway.world.trains],
             "mode": self.railway.mode,
@@ -141,7 +160,31 @@ class _Session:
         if self.railway is not None:
             raise HTTPException(409, "A world is already open.")
         self.railway = Railway(EXAMPLE)
+        self.saved = EXAMPLE
         self.publish()
+
+    async def save(self, as_copy: bool = False) -> bool:
+        async with self.files:
+            return await self._write(as_copy)
+
+    async def _write(self, as_copy: bool) -> bool:
+        railway = self.active()
+        world = railway.world
+        try:
+            path = self.path
+            if as_copy or path is None:
+                path = await asyncio.to_thread(choose)
+            if path is None:
+                return False
+            if world != railway.world:
+                raise ValueError("The world changed. Review it before saving.")
+            write_world(world, path)
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise ValueError(f"Could not save world: {error}") from error
+        self.path = path
+        self.saved = world
+        self.publish()
+        return True
 
     async def roster(self, edit: _Roster) -> None:
         railway = self.active()

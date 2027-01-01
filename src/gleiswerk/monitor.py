@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+from contextlib import suppress
 from datetime import datetime
 from ipaddress import ip_address
 
@@ -18,7 +19,7 @@ def _display(event: Connection | Detector) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Monitor one CS3+ until interrupted or the connection ends."""
+    """Monitor one CS3+ until interrupted."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("station", type=ip_address, metavar="IP")
     parser.add_argument("inputs", nargs="+", metavar="MODULE:INPUT")
@@ -27,11 +28,6 @@ def main(argv: list[str] | None = None) -> int:
         session = FeedbackSession(args.inputs)
     except ValueError as error:
         parser.error(str(error))
-    try:
+    with suppress(KeyboardInterrupt):
         asyncio.run(session.listen(str(args.station), _display))
-    except OSError, EOFError:
-        _display(Connection.LOST)
-        return 1
-    except KeyboardInterrupt:
-        pass
     return 0

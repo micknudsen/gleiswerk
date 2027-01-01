@@ -54,3 +54,6 @@ label { display: grid; gap: .4rem; font-weight: 600 }
 }
 #panel { border: 0; padding: 0; margin: 0; min-width: 0 }
 #panel:disabled { opacity: .48; pointer-events: none }
+.section-row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: 1.2rem 0 }
+.section-row input[type=number] { width: 9rem }
+.section-row label:first-child { flex: 1; min-width: 10rem }

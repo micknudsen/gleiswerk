@@ -1,3 +1,4 @@
+import {layoutEditor} from "./layout.js";
 import {connect} from "./connection.js";
 import {showEvents} from './events.js';
 const byId = id => document.getElementById(id);
@@ -20,7 +21,8 @@ function render(state) {
   byId("welcome").hidden = !!world;
   byId("railway").hidden = !world;
   if (!world) return;
-  if (!previous?.world) {
+  if (JSON.stringify(previous?.world) !== JSON.stringify(world)) {
+    byId("topology").textContent = world.topology === "closed_loop" ? "Closed loop" : "Open line";
     byId("name").textContent = world.name;
     byId("track").replaceChildren(...world.sections.map(sectionView));
     byId("train").replaceChildren(
@@ -36,6 +38,7 @@ function render(state) {
   byId("clear").hidden = !state.assigned;
   updateConfirmation();
   const running = mode === "Simulation";
+  byId("edit").disabled = mode !== "Disconnected";
   byId("history").hidden = !running;
   showEvents(state.events);
   byId("mode").textContent = mode;
@@ -56,11 +59,17 @@ async function request(path, data) {
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify(data)
     });
-    if (!response.ok) throw new Error((await response.json()).detail);
+    if (!response.ok) {
+      const {detail} = await response.json();
+      throw new Error(Array.isArray(detail) ?
+        detail.map(problem => problem.loc.join(".") + " " + problem.msg).join("; ") : detail);
+    }
     byId("error").hidden = true;
+    return true;
   } catch (error) {
     byId("error").textContent = error.message;
     byId("error").hidden = false;
+    return false;
   }
 }
 
@@ -82,3 +91,5 @@ byId("confirm").onclick = () => request("confirm", {
 });
 
 byId("clear-log").onclick = () => request("events/clear");
+
+layoutEditor(() => current, request);

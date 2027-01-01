@@ -12,10 +12,22 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, StrictBool, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from gleiswerk.railway import EXAMPLE, Railway
+from gleiswerk.railway import EXAMPLE, Railway, Section, World
+
+
+class _Section(BaseModel):
+    name: str
+    length_mm: StrictInt
+
+
+class _Layout(BaseModel):
+    name: str
+    topology: str
+    sections: list[_Section]
+    revision: str | None = None
 
 
 class _Review(BaseModel):
@@ -39,6 +51,7 @@ def create_app() -> FastAPI:
     app.post("/api/confirm")(session.confirm)
     app.post("/api/clear")(session.clear)
     app.post("/api/events/clear")(session.clear_log)
+    app.post("/api/layout")(session.layout)
     assets = Path(__file__).with_name("static")
     app.mount("/", StaticFiles(directory=assets, html=True))
     return app
@@ -102,6 +115,19 @@ class _Session:
         if self.railway is not None:
             raise HTTPException(409, "A world is already open.")
         self.railway = Railway(EXAMPLE)
+        self.publish()
+
+    async def layout(self, edit: _Layout) -> None:
+        world = World(
+            edit.name,
+            tuple(Section(s.name, s.length_mm) for s in edit.sections),
+            self.railway.world.trains if self.railway else (),
+            edit.topology,
+        )
+        if self.railway is None:
+            self.railway = Railway(world)
+        else:
+            self.railway.configure(world, edit.revision)
         self.publish()
 
     async def start(self) -> None:

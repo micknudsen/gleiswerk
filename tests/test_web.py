@@ -83,3 +83,14 @@ def test_stale_review() -> None:
                 assert client.post("/api/clear").is_success
                 client.post("/api/toggle/0")
                 client.post("/api/toggle/2")
+
+
+def test_history_on_reopen() -> None:
+    with TestClient(create_app()) as client:
+        for path in ["example", "simulation/start", "events/clear"]:
+            client.post("/api/" + path)
+        for _ in range(1001):
+            client.post("/api/toggle/0")
+        with client.websocket_connect("/api/updates") as socket:
+            entries = socket.receive_json()["events"]
+            assert [entry["number"] for entry in entries] == list(range(2, 1002))

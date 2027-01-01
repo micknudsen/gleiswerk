@@ -101,3 +101,29 @@ def test_movement_and_recovery(page: Page, app_url: str) -> None:
             tiles.first.click()
             tiles.last.click()
             expect(page.locator(".reading")).to_have_text(["Free", train, "Free"])
+
+
+def test_log(page: Page, app_url: str) -> None:
+    start(page, app_url)
+    tiles = page.locator(".section")
+    for index in range(3):
+        tiles.nth(index).click()
+    page.locator("#train").select_option("InterCity 101")
+    page.locator("#confirm").click()
+    expect(page.locator("#clear")).to_be_visible()
+    page.locator("#clear-log").click()
+    expect(page.locator("#events li")).to_have_count(0)
+    tiles.nth(1).click()
+    expect(page.locator("#events b")).to_have_text(["SENSOR", "WARNING", "TRACKING"])
+    tiles.nth(1).click()
+    page.locator("#confirm").click()
+    page.locator("#clear").click()
+    page.reload()
+    expect(page.locator("#events b")).to_have_text(
+        ["SENSOR", "WARNING", "TRACKING", "SENSOR", "OPERATOR", "TRACKING", "OPERATOR"]
+    )
+    page.locator("#clear-log").click()
+    expect(page.locator("#events li")).to_have_count(0)
+    page.reload()
+    expect(page.locator("#mode")).to_have_text("Simulation")
+    expect(page.locator("#events li")).to_have_count(0)

@@ -1,3 +1,4 @@
+import {showEvents} from './events.js';
 const byId = id => document.getElementById(id);
 let current;
 
@@ -34,6 +35,8 @@ function render(state) {
   byId("clear").hidden = !state.assigned;
   updateConfirmation();
   const running = mode === "Simulation";
+  byId("history").hidden = !running;
+  showEvents(state.events);
   byId("mode").textContent = mode;
   byId("simulation").textContent = running ? "Stop simulation" : "Start simulation";
   readings.forEach((value, index) => {
@@ -77,3 +80,5 @@ byId("confirm").onclick = () => request("confirm", {
   revision: current.revision,
   readings: current.readings
 });
+
+byId("clear-log").onclick = () => request("events/clear");

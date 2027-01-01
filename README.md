@@ -78,3 +78,8 @@ The confirmed train stays on every occupied section. Try A → A+B → B
 and reverse by occupying A again before clearing B. If the occupied
 sections split or all detectors clear, tracking immediately suspends.
 Check the actual readings, restore a single group and confirm again.
+
+The event log below the layout shows the last 1,000 timestamped entries
+in order. Look for a detector report, warning and tracking suspension
+when B clears between occupied A and C. Refreshing preserves the log.
+**Clear** empties the history without changing the train assignment.

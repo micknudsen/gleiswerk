@@ -100,3 +100,38 @@ def test_suspend(initial: tuple[int, ...]) -> None:
     railway.confirm("InterCity 101", railway.readings, railway.revision)
     assert not railway.warning
     assert railway.location == tuple("ABC"[i] for i in initial)
+
+
+def test_bounded_history() -> None:
+    railway = Railway(EXAMPLE)
+    railway.start()
+    railway.clear_log()
+    for _ in range(1001):
+        railway.toggle(0)
+    assert [entry.number for entry in railway.events] == list(range(2, 1002))
+    assert all(
+        entry.time.tzinfo and entry.category == "SENSOR" for entry in railway.events
+    )
+    assert not Railway(EXAMPLE).events
+
+
+def test_recovery_history() -> None:
+    railway = Railway(EXAMPLE)
+    railway.start()
+    for i in range(3):
+        railway.toggle(i)
+    railway.confirm("InterCity 101", railway.readings, railway.revision)
+    railway.clear_log()
+    railway.toggle(1)
+    railway.toggle(1)
+    railway.confirm("InterCity 101", railway.readings, railway.revision)
+    railway.clear()
+    assert [entry.category for entry in railway.events] == [
+        "SENSOR",
+        "WARNING",
+        "TRACKING",
+        "SENSOR",
+        "OPERATOR",
+        "TRACKING",
+        "OPERATOR",
+    ]

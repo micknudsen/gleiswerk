@@ -65,3 +65,11 @@ for index in (0, 1, 2, 1):
 assert railway.readings == [True, False, True]
 railway.stop()
 ```
+
+## Confirm a train
+
+Select **InterCity 101** and choose **Confirm assignment** only if one
+train accounts for every occupied section. Occupied sections must form
+a single group. Leave the identity unknown if you cannot confirm it.
+When feedback changes during confirmation, review the changed readings
+before trying again. **Clear assignment** preserves all detector states.

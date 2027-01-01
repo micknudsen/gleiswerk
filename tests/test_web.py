@@ -53,3 +53,33 @@ def test_live_simulation_updates() -> None:
             assert reopened.receive_json() == client.get("/api/state").json()
             client.post("/api/simulation/stop")
             assert reopened.receive_json()["readings"] == [None] * 3
+
+
+def test_stale_review() -> None:
+    with TestClient(create_app()) as client:
+        client.post("/api/example")
+        client.post("/api/simulation/start")
+        for index in [0, 1]:
+            client.post(f"/api/toggle/{index}")
+        for changed in [0, 1]:
+            previous = client.get("/api/state").json()
+            client.post(f"/api/toggle/{changed}")
+            request = {
+                "train": "InterCity 101",
+                "readings": previous["readings"],
+                "revision": previous["revision"],
+            }
+            response = client.post("/api/confirm", json=request)
+            assert response.status_code == 409
+            assert "Reviewed" in response.json()["detail"]
+            current = client.get("/api/state").json()
+            assert current["assigned"] is None
+            assert current["can_confirm"] == (changed == 0)
+            if changed == 0:
+                request.update(
+                    readings=current["readings"], revision=current["revision"]
+                )
+                assert client.post("/api/confirm", json=request).is_success
+                assert client.post("/api/clear").is_success
+                client.post("/api/toggle/0")
+                client.post("/api/toggle/2")

@@ -26,6 +26,8 @@ function render(state) {
       ...world.trains.map(train => new Option(train.name, train.name))
     );
   }
+  byId("clear").hidden = !state.assigned;
+  updateConfirmation();
   const running = mode === "Simulation";
   byId("mode").textContent = mode;
   byId("simulation").textContent = running ? "Stop simulation" : "Start simulation";
@@ -34,13 +36,17 @@ function render(state) {
     tile.disabled = !running;
     tile.classList.toggle("occupied", value === true);
     tile.querySelector(".reading").textContent =
-      value === null ? "Unknown occupancy" : value ? "Occupied" : "Free";
+      value === null ? "Unknown occupancy" : value ? (state.assigned || "Occupied by an unknown train") : "Free";
   });
 }
 
-async function request(path) {
+async function request(path, data) {
   try {
-    const response = await fetch("/api/" + path, {method: "POST"});
+    const response = await fetch("/api/" + path, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)
+    });
     if (!response.ok) throw new Error((await response.json()).detail);
     byId("error").hidden = true;
   } catch (error) {
@@ -54,3 +60,15 @@ byId("simulation").onclick = () =>
   request("simulation/" + (current.mode === "Simulation" ? "stop" : "start"));
 const updates = new WebSocket("ws://" + location.host + "/api/updates");
 updates.onmessage = event => render(JSON.parse(event.data));
+
+function updateConfirmation() {
+  byId("confirm").disabled = !current.can_confirm || !byId("train").value;
+}
+
+byId("train").onchange = updateConfirmation;
+byId("clear").onclick = () => request("clear");
+byId("confirm").onclick = () => request("confirm", {
+  train: byId("train").value,
+  revision: current.revision,
+  readings: current.readings
+});

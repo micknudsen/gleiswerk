@@ -36,10 +36,30 @@ def test_detectors(page: Page, app_url: str) -> None:
     expect(observer.locator(".reading")).to_have_text(["Free"] * 3)
     for index in [0, 1, 2, 1]:
         page.locator(".section").nth(index).click()
-    expect(observer.locator(".reading")).to_have_text(["Occupied", "Free", "Occupied"])
+    expect(observer.locator(".reading")).to_have_text(
+        ["Occupied by an unknown train", "Free", "Occupied by an unknown train"]
+    )
     page.reload()
     page.locator(".section").nth(1).click()
-    expect(observer.locator(".reading")).to_have_text(["Occupied"] * 3)
+    expect(observer.locator(".reading")).to_have_text(
+        ["Occupied by an unknown train"] * 3
+    )
     page.get_by_role("button", name="Stop simulation").click()
     expect(observer.locator(".reading")).to_have_text(["Unknown occupancy"] * 3)
     expect(observer.locator(".section").first).to_be_disabled()
+
+
+def test_confirm_and_clear(page: Page, app_url: str) -> None:
+    start(page, app_url)
+    for index in [0, 1]:
+        page.locator(".section").nth(index).click()
+    confirm = page.locator("#confirm")
+    expect(confirm).to_be_disabled()
+    page.locator("#train").select_option("InterCity 101")
+    for _ in range(2):
+        confirm.click()
+        expect(page.locator(".reading")).to_have_text(["InterCity 101"] * 2 + ["Free"])
+        page.get_by_role("button", name="Clear assignment").click()
+        expect(page.locator(".reading")).to_have_text(
+            ["Occupied by an unknown train"] * 2 + ["Free"]
+        )

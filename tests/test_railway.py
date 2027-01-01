@@ -69,3 +69,34 @@ def test_reject_invalid_assignment() -> None:
     with pytest.raises(ValueError):
         railway.confirm("InterCity 101", railway.readings, review)
     assert railway.assigned is None
+
+
+def test_follow_and_reverse() -> None:
+    railway = Railway(EXAMPLE)
+    railway.start()
+    railway.toggle(0)
+    railway.confirm("InterCity 101", railway.readings, railway.revision)
+    assert railway.location == ("A",)
+    for index, expected in zip(
+        [1, 0, 2, 2, 0, 1], ["AB", "B", "BC", "B", "AB", "A"], strict=True
+    ):
+        railway.toggle(index)
+        assert railway.location == tuple(expected)
+        assert railway.assigned == "InterCity 101"
+
+
+@pytest.mark.parametrize("initial", [(0, 1, 2), (1,)])
+def test_suspend(initial: tuple[int, ...]) -> None:
+    railway = Railway(EXAMPLE)
+    railway.start()
+    for index in initial:
+        railway.toggle(index)
+    railway.confirm("InterCity 101", railway.readings, railway.revision)
+    railway.toggle(1)
+    assert railway.warning and railway.assigned is None and not railway.location
+    assert not bool(railway.can_confirm)
+    railway.toggle(1)
+    assert railway.warning and railway.assigned is None
+    railway.confirm("InterCity 101", railway.readings, railway.revision)
+    assert not railway.warning
+    assert railway.location == tuple("ABC"[i] for i in initial)

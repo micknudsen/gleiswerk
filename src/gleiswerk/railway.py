@@ -42,6 +42,7 @@ class Railway:
     def __init__(self, world: World) -> None:
         """Open a world disconnected, with no known occupancy."""
         self.world = world
+        self.warning: str | None = None
         self.assigned: str | None = None
         self.revision = uuid4().hex
         self.mode = "Disconnected"
@@ -59,14 +60,27 @@ class Railway:
         self._require_simulation()
         if not 0 <= index < len(self.readings):
             raise ValueError("Unknown track section.")
-        self.readings[index] = not self.readings[index]
-        self.assigned = None
+        self._update(index, not self.readings[index])
+
+    def _update(self, index: int, occupied: bool) -> None:
+        self.readings[index] = occupied
+        if self.assigned is not None and not self._one_group():
+            reason = (
+                "Occupied sections split"
+                if any(self.readings)
+                else "All detectors cleared"
+            )
+            self.warning = (
+                f"Tracking suspended. {reason}. Check the train and confirm again."
+            )
+            self.assigned = None
         self.revision = uuid4().hex
 
     def stop(self) -> None:
         """Discard all simulated readings and disconnect."""
         self._require_simulation()
         self.mode = "Disconnected"
+        self.warning = None
         self.readings = [None] * len(self.world.sections)
         self.assigned = None
         self.revision = uuid4().hex
@@ -78,7 +92,23 @@ class Railway:
     @property
     def can_confirm(self) -> bool:
         """Require complete feedback and one nonempty consecutive group."""
-        if self.assigned is not None or None in self.readings:
+        return self.assigned is None and self._one_group()
+
+    @property
+    def location(self) -> tuple[str, ...]:
+        """Return every section still occupied by the confirmed train."""
+        if self.assigned is None:
+            return ()
+        return tuple(
+            section.name
+            for section, occupied in zip(
+                self.world.sections, self.readings, strict=True
+            )
+            if occupied
+        )
+
+    def _one_group(self) -> bool:
+        if None in self.readings:
             return False
         positions = [i for i, reading in enumerate(self.readings) if reading]
         return bool(positions) and positions[-1] - positions[0] + 1 == len(positions)
@@ -96,6 +126,7 @@ class Railway:
             )
         if not self.can_confirm or train not in {t.name for t in self.world.trains}:
             raise ValueError("Select a registered train and one occupied group.")
+        self.warning = None
         self.assigned = train
         self.revision = uuid4().hex
 

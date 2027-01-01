@@ -12,9 +12,16 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, StrictBool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from gleiswerk.railway import EXAMPLE, Railway
+
+
+class _Review(BaseModel):
+    train: str
+    readings: list[StrictBool | None]
+    revision: str
 
 
 def create_app() -> FastAPI:
@@ -29,6 +36,8 @@ def create_app() -> FastAPI:
     app.post("/api/simulation/start")(session.start)
     app.post("/api/simulation/stop")(session.stop)
     app.post("/api/toggle/{index}")(session.toggle)
+    app.post("/api/confirm")(session.confirm)
+    app.post("/api/clear")(session.clear)
     assets = Path(__file__).with_name("static")
     app.mount("/", StaticFiles(directory=assets, html=True))
     return app
@@ -54,6 +63,9 @@ class _Session:
         return {
             "world": self.railway.world,
             "mode": self.railway.mode,
+            "can_confirm": self.railway.can_confirm,
+            "revision": self.railway.revision,
+            "assigned": self.railway.assigned,
             "readings": self.railway.readings,
         }
 
@@ -94,6 +106,14 @@ class _Session:
 
     async def stop(self) -> None:
         self.active().stop()
+        self.publish()
+
+    async def confirm(self, review: _Review) -> None:
+        self.active().confirm(review.train, review.readings, review.revision)
+        self.publish()
+
+    async def clear(self) -> None:
+        self.active().clear()
         self.publish()
 
     async def toggle(self, index: int) -> None:

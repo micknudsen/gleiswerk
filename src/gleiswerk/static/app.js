@@ -1,3 +1,4 @@
+import {connect} from "./connection.js";
 import {showEvents} from './events.js';
 const byId = id => document.getElementById(id);
 let current;
@@ -66,8 +67,7 @@ async function request(path, data) {
 byId("example").onclick = () => request("example");
 byId("simulation").onclick = () =>
   request("simulation/" + (current.mode === "Simulation" ? "stop" : "start"));
-const updates = new WebSocket("ws://" + location.host + "/api/updates");
-updates.onmessage = event => render(JSON.parse(event.data));
+connect(render);
 
 function updateConfirmation() {
   byId("confirm").disabled = !current.can_confirm || !byId("train").value;

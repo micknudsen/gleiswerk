@@ -7,12 +7,23 @@ from typing import Literal
 from uuid import uuid4
 
 
+def _validate_measurement(name: str, length: int) -> None:
+    if not name.strip():
+        raise ValueError("Enter a nonempty name.")
+    if type(length) is not int or length < 1:
+        raise ValueError(f"{name} needs a positive whole length in millimetres.")
+
+
 @dataclass(frozen=True)
 class Section:
     """Describe a track section in layout order."""
 
     name: str
     length_mm: int
+
+    def __post_init__(self) -> None:
+        """Validate the section name and measured length."""
+        _validate_measurement(self.name, self.length_mm)
 
 
 @dataclass(frozen=True)
@@ -30,6 +41,18 @@ class World:
     name: str
     sections: tuple[Section, ...]
     trains: tuple[Train, ...]
+    topology: str = "open_line"
+
+    def __post_init__(self) -> None:
+        """Reject incomplete layouts and ambiguous section names."""
+        if not self.name.strip() or not self.sections:
+            raise ValueError("Enter a world name and at least one section.")
+        if self.topology not in {"open_line", "closed_loop"}:
+            raise ValueError("Choose an open line or closed loop.")
+        if len({s.name.strip().casefold() for s in self.sections}) != len(
+            self.sections
+        ):
+            raise ValueError("Section names must be unique.")
 
 
 EXAMPLE = World(
@@ -76,6 +99,14 @@ class Railway:
     def clear_log(self) -> None:
         """Discard the active world's event history without changing operation."""
         self.events.clear()
+
+    def configure(self, world: World, revision: str | None) -> None:
+        """Apply a validated edit only to the reviewed disconnected world."""
+        if self.mode != "Disconnected" or self.revision != revision:
+            raise ValueError("Edit the current world only while disconnected.")
+        self.world = world
+        self.readings = [None] * len(world.sections)
+        self.revision = uuid4().hex
 
     def start(self) -> None:
         """Start a new simulation with every detector free."""
@@ -147,8 +178,14 @@ class Railway:
     def _one_group(self) -> bool:
         if None in self.readings:
             return False
-        positions = [i for i, reading in enumerate(self.readings) if reading]
-        return bool(positions) and positions[-1] - positions[0] + 1 == len(positions)
+        previous = self.readings[-1] if self.world.topology == "closed_loop" else False
+        groups = 0
+        for reading in self.readings:
+            if reading and not previous:
+                groups += 1
+            previous = reading
+        # A completely occupied loop has no free-to-occupied transition.
+        return any(self.readings) and groups <= 1
 
     def confirm(self, train: str, readings: list[bool | None], revision: str) -> None:
         """Assign a registered train to exactly the reviewed occupied group.

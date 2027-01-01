@@ -88,3 +88,12 @@ If a tab loses its connection, it dims the last display, shows the last
 update time and disables controls. The application keeps tracking.
 The tab reconnects automatically and waits for a complete snapshot before
 enabling controls. Check the log for changes during the interruption.
+
+## Create a layout
+
+Choose **New world** or use **Edit layout** while disconnected. Enter
+a name and choose an open line or a closed loop. Add sections in track
+order and give each a unique name and a positive whole length in
+millimetres. Use **Up** and **Down** to move a section with its length.
+Choose **Apply layout** to keep changes in memory or **Cancel** to
+discard the form. A loop joins the last section to the first.

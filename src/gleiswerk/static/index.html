@@ -23,6 +23,7 @@
       <h1>Explore the A–B–C line</h1>
       <p>Inspect three track sections and the InterCity 101 train.
         The world opens disconnected.</p>
+      <button id="new">New world</button>
       <button id="example" class="primary">Open example</button>
     </section>
     <section id="railway" hidden>
@@ -32,6 +33,7 @@
       <p id="warning" role="alert" hidden></p>
       <div id="track" aria-label="Track sections"></div>
       <div class="controls">
+        <button id="edit">Edit layout</button>
         <button id="simulation" class="primary">Start simulation</button>
         <label>Train roster <select id="train"></select></label>
         <button id="confirm" disabled>Confirm assignment</button>
@@ -42,6 +44,22 @@
         <ol id="events" aria-label="Recent railway events"></ol>
       </section>
     </section>
+    <form id="layout" hidden>
+      <h2>Layout</h2>
+      <div class="controls">
+        <label>World name<input id="world-name" required></label>
+        <label>Topology<select id="kind">
+          <option value="open_line">Open line</option>
+          <option value="closed_loop">Closed loop</option>
+        </select></label>
+      </div>
+      <div id="sections"></div>
+      <button id="add-section" type="button">Add section</button>
+      <div class="controls">
+        <button class="primary" id="apply-layout">Apply layout</button>
+        <button type="button" id="cancel-layout">Cancel</button>
+      </div>
+    </form>
     </fieldset>
   </main>
 </body>
